@@ -20,6 +20,7 @@ import androidx.core.graphics.withTranslation
 import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -41,6 +42,7 @@ class NoteView @JvmOverloads constructor(
     private var titleRowColor: Int = 0
     private var cornerRadius: Float = 0f
     private var elevationSize: Float = 0f
+    private var shadowExtra: Float = 0f
 
     private val backgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val titlePaint = TextPaint(Paint.ANTI_ALIAS_FLAG)
@@ -64,11 +66,13 @@ class NoteView @JvmOverloads constructor(
     private var cachedBodyLayout: StaticLayout? = null
     private var lastLayoutWidth: Int = -1
     private var fadeWidth: Int = 0
+    private var pathsDirty: Boolean = true
 
     private val horizontalPadding = 16.dp
     private val verticalPadding = 16.dp
     private val titleRowVerticalPadding = 14.dp
     private val starSize = 18.dp
+    private val starVerticalOffset = 2.dp
     private val starRightMargin = 6.dp
     private val lineSpacing = 10.dp
     private val metaTopMargin = 12.dp
@@ -96,6 +100,7 @@ class NoteView @JvmOverloads constructor(
             cornerRadius = getDimension(R.styleable.NoteView_noteCornerRadius, 12.dp)
             elevationSize = getDimension(R.styleable.NoteView_noteElevation, 4.dp)
         }
+        shadowExtra = elevationSize * 1.5f
 
         setupPaints()
 
@@ -112,6 +117,7 @@ class NoteView @JvmOverloads constructor(
         setOnClickListener {
             note?.let { n ->
                 n.isRead = !n.isRead
+                pathsDirty = true
                 applyStyle()
                 invalidate()
             }
@@ -123,6 +129,7 @@ class NoteView @JvmOverloads constructor(
     private fun onNoteChanged() {
         cachedFormattedDate = note?.createdTime?.format(dateFormatter).orEmpty()
         cachedBodyLayout = null
+        pathsDirty = true
         applyStyle()
         requestLayout()
         invalidate()
@@ -213,10 +220,10 @@ class NoteView @JvmOverloads constructor(
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
-        val shadowExtra = elevationSize * 1.5f
         val left = paddingLeft.toFloat() + shadowExtra / 2
         val right = w - paddingRight.toFloat() - shadowExtra / 2
         fadeWidth = (right - left - horizontalPadding * 2).toInt()
+        pathsDirty = true
         updateFadeShader()
     }
 
@@ -239,7 +246,6 @@ class NoteView @JvmOverloads constructor(
         val bodyHeight = getOrCreateBodyLayout(availableWidth)?.height?.toFloat() ?: 0f
 
         val metaHeight = metaPaint.fontMetrics.let { it.descent - it.ascent }
-        val shadowExtra = elevationSize * 1.5f
 
         val totalHeight = titleRowHeight + lineSpacing +
                 bodyHeight + metaTopMargin + metaHeight + verticalPadding + shadowExtra
@@ -254,7 +260,6 @@ class NoteView @JvmOverloads constructor(
         super.onDraw(canvas)
         val n = note ?: return
 
-        val shadowExtra = elevationSize * 1.5f
         val left = paddingLeft.toFloat() + shadowExtra / 2
         val top = paddingTop.toFloat()
         val right = width - paddingRight.toFloat() - shadowExtra / 2
@@ -284,8 +289,10 @@ class NoteView @JvmOverloads constructor(
         val textCenterY = baseline + (titlePaint.fontMetrics.ascent + titlePaint.fontMetrics.descent) / 2
 
         val textStartX: Float = if (n.isImportant) {
-            val starCx = contentLeft + starSize / 2
-            buildStarPath(starCx, textCenterY - 2.dp, starSize / 2, starSize / 4)
+            if (pathsDirty) {
+                val starCx = contentLeft + starSize / 2
+                buildStarPath(starCx, textCenterY - starVerticalOffset, starSize / 2, starSize / 4)
+            }
             canvas.drawPath(starPath, starPaint)
             contentLeft + starSize + starRightMargin
         } else {
@@ -331,17 +338,21 @@ class NoteView @JvmOverloads constructor(
             val cx = right - badgeMargin - badgeRadius
             val cy = bottom - badgeMargin - badgeRadius
             canvas.drawCircle(cx, cy, badgeRadius, badgeCirclePaint)
-            buildCheckPath(cx, cy, badgeRadius * 0.65f)
+            if (pathsDirty) {
+                buildCheckPath(cx, cy, badgeRadius * 0.65f)
+            }
             canvas.drawPath(checkPath, badgeCheckPaint)
         }
+
+        pathsDirty = false
     }
 
     private fun buildStarPath(cx: Float, cy: Float, outerR: Float, innerR: Float) {
         starPath.reset()
-        val angleStep = Math.PI / 5
+        val angleStep = PI / 5
         for (i in 0 until 10) {
             val r = if (i % 2 == 0) outerR else innerR
-            val angle = angleStep * i - Math.PI / 2
+            val angle = angleStep * i - PI / 2
             val x = cx + (r * cos(angle)).toFloat()
             val y = cy + (r * sin(angle)).toFloat()
             if (i == 0) starPath.moveTo(x, y) else starPath.lineTo(x, y)
