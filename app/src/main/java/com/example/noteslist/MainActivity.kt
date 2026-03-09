@@ -18,5 +18,8 @@ class MainActivity : AppCompatActivity() {
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
             insets
         }
+
+        val noteView = findViewById<NoteView>(R.id.noteView)
+        noteView.note = notes.first()
     }
 }

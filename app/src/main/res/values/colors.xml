@@ -2,4 +2,12 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <color name="note_bg_unread">#FFFFFFFF</color>
+    <color name="note_bg_read">#FFE0E0E0</color>
+    <color name="note_text_default">#FF212121</color>
+    <color name="note_text_read">#FF9E9E9E</color>
+    <color name="note_important_star">#FFFFC107</color>
+    <color name="note_title_row_bg">#FF5C9BD3</color>
+    <color name="note_title_row_bg_read">#FFE0E0E0</color>
 </resources>
