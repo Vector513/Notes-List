@@ -15,11 +15,13 @@ import android.text.TextUtils
 import android.util.AttributeSet
 import android.view.View
 import androidx.core.content.ContextCompat
+import androidx.core.content.withStyledAttributes
 import androidx.core.graphics.withTranslation
 import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import androidx.core.content.withStyledAttributes
+import kotlin.math.cos
+import kotlin.math.sin
 
 class NoteView @JvmOverloads constructor(
     context: Context,
@@ -30,15 +32,13 @@ class NoteView @JvmOverloads constructor(
 
     var note: Note? = null
         set(value) {
-            if (field == value) return
             field = value
-            applyStyle()
-            requestLayout()
-            invalidate()
+            onNoteChanged()
         }
 
     private var bgColor: Int = 0
     private var txtColor: Int = 0
+    private var titleRowColor: Int = 0
     private var cornerRadius: Float = 0f
     private var elevationSize: Float = 0f
 
@@ -46,26 +46,35 @@ class NoteView @JvmOverloads constructor(
     private val titlePaint = TextPaint(Paint.ANTI_ALIAS_FLAG)
     private val textPaint = TextPaint(Paint.ANTI_ALIAS_FLAG)
     private val metaPaint = TextPaint(Paint.ANTI_ALIAS_FLAG)
-    private val starPaint = TextPaint(Paint.ANTI_ALIAS_FLAG)
+    private val starPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val titleRowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val badgeCirclePaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val badgeCheckPaint = TextPaint(Paint.ANTI_ALIAS_FLAG)
+    private val badgeCheckPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val fadePaint = Paint()
 
     private val rectF = RectF()
     private val titleRowPath = Path()
-    private val fadePaint = Paint()
-    private val titleRowRadii = FloatArray(8)
-    private var fadeWidth: Int = 0
+    private val titleRowRadii = floatArrayOf(0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f)
+    private val starPath = Path()
+    private val checkPath = Path()
+
     private val dateFormatter = DateTimeFormatter.ofPattern("d MMMM yyyy, HH:mm", Locale("ru"))
+
+    private var cachedFormattedDate: String = ""
+    private var cachedBodyLayout: StaticLayout? = null
+    private var lastLayoutWidth: Int = -1
+    private var fadeWidth: Int = 0
 
     private val horizontalPadding = 16.dp
     private val verticalPadding = 16.dp
     private val titleRowVerticalPadding = 14.dp
+    private val starSize = 18.dp
     private val starRightMargin = 6.dp
     private val lineSpacing = 10.dp
     private val metaTopMargin = 12.dp
     private val badgeRadius = 10.dp
     private val badgeMargin = 8.dp
+    private val checkStrokeWidth = 2.dp
 
     private val Int.dp: Float
         get() = this * context.resources.displayMetrics.density
@@ -79,6 +88,10 @@ class NoteView @JvmOverloads constructor(
             txtColor = getColor(
                 R.styleable.NoteView_noteTextColor,
                 ContextCompat.getColor(context, R.color.note_text_default)
+            )
+            titleRowColor = getColor(
+                R.styleable.NoteView_noteTitleRowColor,
+                ContextCompat.getColor(context, R.color.note_title_row_bg)
             )
             cornerRadius = getDimension(R.styleable.NoteView_noteCornerRadius, 12.dp)
             elevationSize = getDimension(R.styleable.NoteView_noteElevation, 4.dp)
@@ -107,6 +120,14 @@ class NoteView @JvmOverloads constructor(
         setLayerType(LAYER_TYPE_SOFTWARE, null)
     }
 
+    private fun onNoteChanged() {
+        cachedFormattedDate = note?.createdTime?.format(dateFormatter).orEmpty()
+        cachedBodyLayout = null
+        applyStyle()
+        requestLayout()
+        invalidate()
+    }
+
     private fun setupPaints() {
         backgroundPaint.apply {
             color = bgColor
@@ -132,25 +153,25 @@ class NoteView @JvmOverloads constructor(
 
         starPaint.apply {
             color = ContextCompat.getColor(context, R.color.note_important_star)
-            textSize = 20.dp
-            isFakeBoldText = true
+            style = Paint.Style.FILL
         }
 
         titleRowPaint.apply {
-            color = ContextCompat.getColor(context, R.color.note_title_row_bg)
+            color = titleRowColor
             style = Paint.Style.FILL
         }
 
         badgeCirclePaint.apply {
-            color = COLOR_BADGE
+            color = ContextCompat.getColor(context, R.color.note_badge)
             style = Paint.Style.FILL
         }
 
         badgeCheckPaint.apply {
             color = Color.WHITE
-            textSize = 12.dp
-            isFakeBoldText = true
-            textAlign = Paint.Align.CENTER
+            style = Paint.Style.STROKE
+            strokeWidth = checkStrokeWidth
+            strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.ROUND
         }
     }
 
@@ -167,16 +188,16 @@ class NoteView @JvmOverloads constructor(
                 R.styleable.NoteView_noteTextColor,
                 ContextCompat.getColor(context, R.color.note_text_default)
             )
+            titleRowColor = getColor(
+                R.styleable.NoteView_noteTitleRowColor,
+                ContextCompat.getColor(context, R.color.note_title_row_bg)
+            )
         }
 
         backgroundPaint.color = bgColor
         textPaint.color = txtColor
         metaPaint.color = metaColor(txtColor)
-
-        titleRowPaint.color = ContextCompat.getColor(
-            context,
-            if (isRead) R.color.note_title_row_bg_read else R.color.note_title_row_bg
-        )
+        titleRowPaint.color = titleRowColor
         titlePaint.color = txtColor
         updateFadeShader()
     }
@@ -199,19 +220,23 @@ class NoteView @JvmOverloads constructor(
         updateFadeShader()
     }
 
+    private fun getOrCreateBodyLayout(width: Int): StaticLayout? {
+        val text = note?.text
+        if (text.isNullOrEmpty()) return null
+        if (cachedBodyLayout != null && lastLayoutWidth == width) return cachedBodyLayout
+        cachedBodyLayout = buildStaticLayout(text, textPaint, width)
+        lastLayoutWidth = width
+        return cachedBodyLayout
+    }
+
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val widthSize = MeasureSpec.getSize(widthMeasureSpec)
-        val availableWidth = widthSize - paddingLeft - paddingRight - horizontalPadding * 2
+        val availableWidth = (widthSize - paddingLeft - paddingRight - horizontalPadding * 2).toInt()
 
         val titleHeight = titlePaint.fontMetrics.let { it.descent - it.ascent }
         val titleRowHeight = titleRowVerticalPadding * 2 + titleHeight
 
-        val bodyHeight = if (note?.text.isNullOrEmpty()) {
-            0f
-        } else {
-            buildStaticLayout(note?.text.orEmpty(), textPaint, availableWidth.toInt())
-                .height.toFloat()
-        }
+        val bodyHeight = getOrCreateBodyLayout(availableWidth)?.height?.toFloat() ?: 0f
 
         val metaHeight = metaPaint.fontMetrics.let { it.descent - it.ascent }
         val shadowExtra = elevationSize * 1.5f
@@ -248,18 +273,23 @@ class NoteView @JvmOverloads constructor(
         rectF.set(left, top, right, top + titleRowHeight)
         titleRowRadii[0] = cr; titleRowRadii[1] = cr
         titleRowRadii[2] = cr; titleRowRadii[3] = cr
+        titleRowRadii[4] = 0f; titleRowRadii[5] = 0f
+        titleRowRadii[6] = 0f; titleRowRadii[7] = 0f
         titleRowPath.addRoundRect(rectF, titleRowRadii, Path.Direction.CW)
         canvas.drawPath(titleRowPath, titleRowPaint)
 
         var currentY = top + titleRowVerticalPadding
 
-        val textStartX: Float
-        if (n.isImportant) {
-            val starWidth = starPaint.measureText("★")
-            canvas.drawText("★", contentLeft, currentY - titlePaint.fontMetrics.ascent, starPaint)
-            textStartX = contentLeft + starWidth + starRightMargin
+        val baseline = currentY - titlePaint.fontMetrics.ascent
+        val textCenterY = baseline + (titlePaint.fontMetrics.ascent + titlePaint.fontMetrics.descent) / 2
+
+        val textStartX: Float = if (n.isImportant) {
+            val starCx = contentLeft + starSize / 2
+            buildStarPath(starCx, textCenterY - 2.dp, starSize / 2, starSize / 4)
+            canvas.drawPath(starPath, starPaint)
+            contentLeft + starSize + starRightMargin
         } else {
-            textStartX = contentLeft
+            contentLeft
         }
 
         val ellipsizedTitle = TextUtils.ellipsize(
@@ -271,14 +301,13 @@ class NoteView @JvmOverloads constructor(
         )
         currentY += titleHeight + titleRowVerticalPadding + lineSpacing
 
-        if (n.text.isNotEmpty()) {
-            val textWidth = (contentRight - contentLeft).toInt()
-            val layout = buildStaticLayout(n.text, textPaint, textWidth)
-
+        val textWidth = (contentRight - contentLeft).toInt()
+        val layout = getOrCreateBodyLayout(textWidth)
+        if (layout != null) {
             canvas.withTranslation(contentLeft, currentY) {
                 layout.draw(this)
 
-                val isTruncated = layout.lineCount >= 2 &&
+                val isTruncated = layout.lineCount >= MAX_TEXT_LINES &&
                         layout.getEllipsisCount(layout.lineCount - 1) > 0
                 if (isTruncated) {
                     val lastLineTop = layout.getLineTop(layout.lineCount - 1).toFloat()
@@ -290,23 +319,41 @@ class NoteView @JvmOverloads constructor(
                         fadePaint
                     )
                 }
-
             }
             currentY += layout.height + metaTopMargin
         } else {
             currentY += metaTopMargin
         }
 
-        val formattedDate = n.createdTime.format(dateFormatter)
-        canvas.drawText(formattedDate, contentLeft, currentY - metaPaint.fontMetrics.ascent, metaPaint)
+        canvas.drawText(cachedFormattedDate, contentLeft, currentY - metaPaint.fontMetrics.ascent, metaPaint)
 
         if (n.isRead) {
             val cx = right - badgeMargin - badgeRadius
             val cy = bottom - badgeMargin - badgeRadius
             canvas.drawCircle(cx, cy, badgeRadius, badgeCirclePaint)
-            val checkY = cy - (badgeCheckPaint.fontMetrics.ascent + badgeCheckPaint.fontMetrics.descent) / 2
-            canvas.drawText("✓", cx, checkY, badgeCheckPaint)
+            buildCheckPath(cx, cy, badgeRadius * 0.65f)
+            canvas.drawPath(checkPath, badgeCheckPaint)
         }
+    }
+
+    private fun buildStarPath(cx: Float, cy: Float, outerR: Float, innerR: Float) {
+        starPath.reset()
+        val angleStep = Math.PI / 5
+        for (i in 0 until 10) {
+            val r = if (i % 2 == 0) outerR else innerR
+            val angle = angleStep * i - Math.PI / 2
+            val x = cx + (r * cos(angle)).toFloat()
+            val y = cy + (r * sin(angle)).toFloat()
+            if (i == 0) starPath.moveTo(x, y) else starPath.lineTo(x, y)
+        }
+        starPath.close()
+    }
+
+    private fun buildCheckPath(cx: Float, cy: Float, size: Float) {
+        checkPath.reset()
+        checkPath.moveTo(cx - size * 0.5f, cy - size * 0.1f)
+        checkPath.lineTo(cx - size * 0.15f, cy + size * 0.4f)
+        checkPath.lineTo(cx + size * 0.55f, cy - size * 0.45f)
     }
 
     private fun buildStaticLayout(text: String, paint: TextPaint, width: Int): StaticLayout {
@@ -323,7 +370,6 @@ class NoteView @JvmOverloads constructor(
     }
 
     companion object {
-        private const val COLOR_BADGE = 0xFF4CAF50.toInt()
         private const val MAX_TEXT_LINES = 2
         private const val META_ALPHA = 150
     }

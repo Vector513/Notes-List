@@ -10,4 +10,5 @@
     <color name="note_important_star">#FFFFC107</color>
     <color name="note_title_row_bg">#FF5C9BD3</color>
     <color name="note_title_row_bg_read">#FFE0E0E0</color>
+    <color name="note_badge">#FF4CAF50</color>
 </resources>
