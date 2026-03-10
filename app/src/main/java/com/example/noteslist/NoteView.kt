@@ -55,6 +55,7 @@ class NoteView @JvmOverloads constructor(
     private val titleRowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val badgeCirclePaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val badgeCheckPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val fadePaint = Paint()
 
     private val rectF = RectF()
@@ -181,6 +182,12 @@ class NoteView @JvmOverloads constructor(
             strokeCap = Paint.Cap.ROUND
             strokeJoin = Paint.Join.ROUND
         }
+
+        borderPaint.apply {
+            color = Color.argb(80, 255, 255, 255)
+            style = Paint.Style.STROKE
+            strokeWidth = 1.dp
+        }
     }
 
     private fun applyStyle() {
@@ -290,6 +297,8 @@ class NoteView @JvmOverloads constructor(
             canvas.drawReadBadge(right, bottom)
         }
 
+        canvas.drawBorder(left, top, right, bottom)
+
         pathsDirty = false
     }
 
@@ -368,6 +377,13 @@ class NoteView @JvmOverloads constructor(
             buildCheckPath(cx, cy, badgeRadius * CHECK_MARK_SCALE)
         }
         drawPath(checkPath, badgeCheckPaint)
+    }
+
+    private fun Canvas.drawBorder(left: Float, top: Float, right: Float, bottom: Float) {
+        val halfStroke = borderPaint.strokeWidth / 2
+        rectF.set(left, top, right, bottom)
+        rectF.inset(halfStroke, halfStroke)
+        drawRoundRect(rectF, cornerRadius, cornerRadius, borderPaint)
     }
 
     private fun buildStarPath(cx: Float, cy: Float, outerR: Float, innerR: Float) {
