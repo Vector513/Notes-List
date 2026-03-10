@@ -34,6 +34,7 @@ class NoteStackView @JvmOverloads constructor(
     private val collapseVerticalPadding = (14 * dp).toInt()
 
     init {
+        isChildrenDrawingOrderEnabled = true
         context.withStyledAttributes(attrs, R.styleable.NoteStackView, defStyleAttr, 0) {
             stackSpacing = getDimension(R.styleable.NoteStackView_stackSpacing, stackSpacing)
             stackMaxVisible = getInteger(R.styleable.NoteStackView_stackMaxVisible, stackMaxVisible)
@@ -52,7 +53,7 @@ class NoteStackView @JvmOverloads constructor(
         collapseButton = null
         isExpanded = false
 
-        val sorted = notes.sortedBy { it.createdTime }
+        val sorted = notes.sortedByDescending { it.createdTime }
         for (note in sorted) {
             val noteView = NoteView(context).apply {
                 this.note = note
@@ -130,13 +131,14 @@ class NoteStackView @JvmOverloads constructor(
             if (visibleCount == 0) {
                 totalHeight = 0
             } else {
-                for (i in 0 until visibleCount) {
-                    val leftOffset = (i * stackSpacing).toInt()
+                for (i in visibleCount - 1 downTo 0) {
+                    val stackIndex = visibleCount - 1 - i
+                    val leftOffset = (stackIndex * stackSpacing).toInt()
                     val w = MeasureSpec.makeMeasureSpec(availableWidth - leftOffset, MeasureSpec.EXACTLY)
                     getChildAt(i).measure(w, childHeightSpec)
                 }
-                val firstHeight = getChildAt(0).measuredHeight
-                totalHeight = firstHeight + (stackSpacing * (visibleCount - 1)).toInt()
+                val topHeight = getChildAt(visibleCount - 1).measuredHeight
+                totalHeight = topHeight + (stackSpacing * (visibleCount - 1)).toInt()
             }
         }
 
@@ -144,6 +146,16 @@ class NoteStackView @JvmOverloads constructor(
             widthSize,
             resolveSize(totalHeight + paddingTop + paddingBottom, heightMeasureSpec)
         )
+    }
+
+    override fun getChildDrawingOrder(childCount: Int, drawingPosition: Int): Int {
+        if (isExpanded) return drawingPosition
+        val visibleCount = minOf(stackMaxVisible, noteCount)
+        return if (drawingPosition < visibleCount) {
+            visibleCount - 1 - drawingPosition
+        } else {
+            drawingPosition
+        }
     }
 
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
@@ -160,9 +172,10 @@ class NoteStackView @JvmOverloads constructor(
         } else {
             val left = paddingLeft
             val visibleCount = minOf(stackMaxVisible, noteCount)
-            for (i in 0 until visibleCount) {
+            for (i in visibleCount - 1 downTo 0) {
                 val child = getChildAt(i)
-                val offset = (i * stackSpacing).toInt()
+                val stackIndex = visibleCount - 1 - i
+                val offset = (stackIndex * stackSpacing).toInt()
                 val top = paddingTop + offset
                 val childLeft = left + offset
                 child.layout(childLeft, top, childLeft + child.measuredWidth, top + child.measuredHeight)
