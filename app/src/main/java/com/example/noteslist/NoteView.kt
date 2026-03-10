@@ -64,7 +64,7 @@ class NoteView @JvmOverloads constructor(
     private val starPath = Path()
     private val checkPath = Path()
 
-    private val dateFormatter = DateTimeFormatter.ofPattern("d MMMM yyyy, HH:mm", Locale("ru"))
+    private val dateFormatter = DateTimeFormatter.ofPattern("d MMMM yyyy, HH:mm", Locale.forLanguageTag("ru"))
 
     private var cachedFormattedDate: String = ""
     private var cachedBodyLayout: StaticLayout? = null
