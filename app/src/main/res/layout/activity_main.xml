@@ -5,17 +5,13 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <com.example.noteslist.NoteView
-        android:id="@+id/noteView"
+    <com.example.noteslist.NoteStackView
+        android:id="@+id/noteStackView"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
         android:padding="12dp"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHorizontal_bias="1.0"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        app:noteCornerRadius="12dp"
-        app:noteElevation="4dp" />
+        app:stackSpacing="20dp"
+        app:stackMaxVisible="3"
+        app:layout_constraintTop_toTopOf="parent" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

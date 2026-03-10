@@ -19,11 +19,6 @@ class MainActivity : AppCompatActivity() {
             insets
         }
 
-        val noteView = findViewById<NoteView>(R.id.noteView)
-        noteView.note = notes.first()
-        noteView.onNoteClickListener = { note ->
-            note.isRead = !note.isRead
-            noteView.note = note
-        }
+        findViewById<NoteStackView>(R.id.noteStackView).setNotes(notes.subList(0, 3))
     }
 }
