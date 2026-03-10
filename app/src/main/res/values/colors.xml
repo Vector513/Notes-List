@@ -11,4 +11,7 @@
     <color name="note_title_row_bg">#FF5C9BD3</color>
     <color name="note_title_row_bg_read">#FFE0E0E0</color>
     <color name="note_badge">#FF4CAF50</color>
+
+    <color name="collapse_button_bg">#FFE0E0E0</color>
+    <color name="collapse_button_text">#FF333333</color>
 </resources>

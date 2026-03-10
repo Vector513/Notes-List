@@ -8,9 +8,9 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.ViewGroup
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.core.content.withStyledAttributes
 import androidx.core.view.isGone
-import androidx.core.graphics.toColorInt
 
 class NoteStackView @JvmOverloads constructor(
     context: Context,
@@ -23,6 +23,15 @@ class NoteStackView @JvmOverloads constructor(
     private var isExpanded: Boolean = false
 
     private var collapseButton: TextView? = null
+
+    private val noteCount: Int
+        get() = childCount - 1
+
+    private val dp = context.resources.displayMetrics.density
+    private val collapseCornerRadius = 12f * dp
+    private val collapseTextSize = 16f
+    private val collapseHorizontalPadding = (16 * dp).toInt()
+    private val collapseVerticalPadding = (14 * dp).toInt()
 
     init {
         context.withStyledAttributes(attrs, R.styleable.NoteStackView, defStyleAttr, 0) {
@@ -41,6 +50,7 @@ class NoteStackView @JvmOverloads constructor(
     fun setNotes(notes: List<Note>) {
         removeAllViews()
         collapseButton = null
+        isExpanded = false
 
         val sorted = notes.sortedBy { it.createdTime }
         for (note in sorted) {
@@ -59,20 +69,17 @@ class NoteStackView @JvmOverloads constructor(
     }
 
     private fun createCollapseButton(): TextView {
-        val dp = context.resources.displayMetrics.density
         val bg = GradientDrawable().apply {
-            setColor("#E0E0E0".toColorInt())
-            cornerRadius = 12f * dp
+            setColor(ContextCompat.getColor(context, R.color.collapse_button_bg))
+            cornerRadius = collapseCornerRadius
         }
         return TextView(context).apply {
             text = context.getString(R.string.collapse)
             gravity = Gravity.CENTER
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
-            setTextColor("#333333".toColorInt())
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, collapseTextSize)
+            setTextColor(ContextCompat.getColor(context, R.color.collapse_button_text))
             background = bg
-            val hPad = (16 * dp).toInt()
-            val vPad = (14 * dp).toInt()
-            setPadding(hPad, vPad, hPad, vPad)
+            setPadding(collapseHorizontalPadding, collapseVerticalPadding, collapseHorizontalPadding, collapseVerticalPadding)
             layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
             setOnClickListener {
                 isExpanded = false
@@ -83,7 +90,6 @@ class NoteStackView @JvmOverloads constructor(
     }
 
     private fun updateChildVisibility() {
-        val noteCount = childCount - 1
         if (isExpanded) {
             for (i in 0 until noteCount) {
                 getChildAt(i).visibility = VISIBLE
@@ -106,11 +112,11 @@ class NoteStackView @JvmOverloads constructor(
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val widthSize = MeasureSpec.getSize(widthMeasureSpec)
         val availableWidth = widthSize - paddingLeft - paddingRight
-        val childWidthSpec = MeasureSpec.makeMeasureSpec(availableWidth, MeasureSpec.EXACTLY)
         val childHeightSpec = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
 
         val totalHeight: Int
         if (isExpanded) {
+            val childWidthSpec = MeasureSpec.makeMeasureSpec(availableWidth, MeasureSpec.EXACTLY)
             var h = 0
             for (i in 0 until childCount) {
                 val child = getChildAt(i)
@@ -120,7 +126,6 @@ class NoteStackView @JvmOverloads constructor(
             }
             totalHeight = h
         } else {
-            val noteCount = childCount - 1
             val visibleCount = minOf(stackMaxVisible, noteCount)
             if (visibleCount == 0) {
                 totalHeight = 0
@@ -142,10 +147,9 @@ class NoteStackView @JvmOverloads constructor(
     }
 
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
-        val left = paddingLeft
-        val right = measuredWidth - paddingRight
-
         if (isExpanded) {
+            val left = paddingLeft
+            val right = measuredWidth - paddingRight
             var currentTop = paddingTop
             for (i in 0 until childCount) {
                 val child = getChildAt(i)
@@ -154,7 +158,7 @@ class NoteStackView @JvmOverloads constructor(
                 currentTop += child.measuredHeight
             }
         } else {
-            val noteCount = childCount - 1
+            val left = paddingLeft
             val visibleCount = minOf(stackMaxVisible, noteCount)
             for (i in 0 until visibleCount) {
                 val child = getChildAt(i)
