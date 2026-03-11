@@ -20,6 +20,9 @@ class MainActivity : AppCompatActivity() {
         }
 
         val noteStackView = findViewById<NoteStackView>(R.id.noteStackView)
+        noteStackView.onExpandChangeListener = { expanded ->
+            noteStackView.isExpanded = expanded
+        }
         noteStackView.setNotes(notes.subList(0, 3)) { note ->
             note.isRead = !note.isRead
             note

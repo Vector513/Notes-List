@@ -20,7 +20,17 @@ class NoteStackView @JvmOverloads constructor(
 
     private var stackSpacing: Float = 20.dp
     private var stackMaxVisible: Int = 3
-    private var isExpanded: Boolean = false
+
+    var isExpanded: Boolean = false
+        set(value) {
+            if (field != value) {
+                field = value
+                updateChildVisibility()
+                requestLayout()
+            }
+        }
+
+    var onExpandChangeListener: ((Boolean) -> Unit)? = null
 
     private var collapseButton: TextView? = null
 
@@ -41,9 +51,7 @@ class NoteStackView @JvmOverloads constructor(
         }
         setOnClickListener {
             if (!isExpanded) {
-                isExpanded = true
-                updateChildVisibility()
-                requestLayout()
+                onExpandChangeListener?.invoke(true)
             }
         }
     }
@@ -54,7 +62,6 @@ class NoteStackView @JvmOverloads constructor(
     ) {
         removeAllViews()
         collapseButton = null
-        isExpanded = false
 
         val sorted = notes.sortedByDescending { it.createdTime }
         for (note in sorted) {
@@ -89,9 +96,7 @@ class NoteStackView @JvmOverloads constructor(
             setPadding(collapseHorizontalPadding, collapseVerticalPadding, collapseHorizontalPadding, collapseVerticalPadding)
             layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
             setOnClickListener {
-                isExpanded = false
-                updateChildVisibility()
-                requestLayout()
+                onExpandChangeListener?.invoke(false)
             }
         }
     }
