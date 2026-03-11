@@ -23,6 +23,7 @@ import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+import androidx.core.graphics.withSave
 
 class NoteView @JvmOverloads constructor(
     context: Context,
@@ -112,7 +113,7 @@ class NoteView @JvmOverloads constructor(
         if (isInEditMode) {
             note = Note(
                 title = "Preview заметка",
-                text = "Это превью текста заметки в несколько строк. Попытайтесь прочесть вслух",
+                text = "Это превью текста заметки в несколько строк. Попытайтесь прочесть вслух до момента ухода в fade",
                 isRead = false,
                 createdTime = OffsetDateTime.now(),
                 isImportant = false
@@ -243,7 +244,11 @@ class NoteView @JvmOverloads constructor(
         val titleHeight = titlePaint.fontMetrics.let { it.descent - it.ascent }
         val titleRowHeight = titleRowVerticalPadding * 2 + titleHeight
 
-        val bodyHeight = getOrCreateBodyLayout(availableWidth)?.height?.toFloat() ?: 0f
+        val bodyLayout = getOrCreateBodyLayout(availableWidth)
+        val bodyHeight = if (bodyLayout != null) {
+            val visibleLines = minOf(bodyLayout.lineCount, MAX_TEXT_LINES)
+            bodyLayout.getLineBottom(visibleLines - 1).toFloat()
+        } else 0f
 
         val metaHeight = metaPaint.fontMetrics.let { it.descent - it.ascent }
 
@@ -329,20 +334,26 @@ class NoteView @JvmOverloads constructor(
 
     private fun Canvas.drawBody(contentLeft: Float, y: Float, textWidth: Int): Float {
         val layout = getOrCreateBodyLayout(textWidth) ?: return y + metaTopMargin
+        val isTruncated = layout.lineCount > MAX_TEXT_LINES
+        val visibleLines = minOf(layout.lineCount, MAX_TEXT_LINES)
+        val visibleHeight = layout.getLineBottom(visibleLines - 1).toFloat()
+
         withTranslation(contentLeft, y) {
-            layout.draw(this)
-            val isTruncated = layout.lineCount >= MAX_TEXT_LINES &&
-                    layout.getEllipsisCount(layout.lineCount - 1) > 0
+            withSave {
+                clipRect(0f, 0f, textWidth.toFloat(), visibleHeight)
+                layout.draw(this)
+            }
+
             if (isTruncated) {
-                val lastLineTop = layout.getLineTop(layout.lineCount - 1).toFloat()
+                val lastLineTop = layout.getLineTop(visibleLines - 1).toFloat()
                 drawRect(
                     textWidth * FADE_START_FRACTION, lastLineTop,
-                    textWidth.toFloat(), layout.height.toFloat(),
+                    textWidth.toFloat(), visibleHeight,
                     fadePaint
                 )
             }
         }
-        return y + layout.height + metaTopMargin
+        return y + visibleHeight + metaTopMargin
     }
 
     private fun Canvas.drawMeta(contentLeft: Float, y: Float) {
@@ -382,8 +393,6 @@ class NoteView @JvmOverloads constructor(
     private fun buildStaticLayout(text: String, paint: TextPaint, width: Int): StaticLayout {
         return StaticLayout.Builder.obtain(text, 0, text.length, paint, width.coerceAtLeast(0))
             .setAlignment(Layout.Alignment.ALIGN_NORMAL)
-            .setMaxLines(MAX_TEXT_LINES)
-            .setEllipsize(TextUtils.TruncateAt.END)
             .setIncludePad(false)
             .build()
     }
