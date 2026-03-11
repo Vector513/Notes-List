@@ -32,16 +32,10 @@ class NoteStackView @JvmOverloads constructor(
 
     var onExpandChangeListener: ((Boolean) -> Unit)? = null
 
-    private var collapseButton: TextView? = null
+    private val collapseButton: TextView
 
     private val noteCount: Int
         get() = childCount - 1
-
-
-    private val collapseCornerRadius = 12.dp
-    private val collapseTextSize = 16f
-    private val collapseHorizontalPadding = 16.dp.toInt()
-    private val collapseVerticalPadding = 14.dp.toInt()
 
     init {
         isChildrenDrawingOrderEnabled = true
@@ -54,16 +48,19 @@ class NoteStackView @JvmOverloads constructor(
                 onExpandChangeListener?.invoke(true)
             }
         }
+        collapseButton = createCollapseButton()
+        addView(collapseButton)
     }
 
     fun setNotes(
         notes: List<Note>,
         onNoteClickListener: ((Note) -> Note)? = null
     ) {
-        removeAllViews()
-        collapseButton = null
+        for (i in noteCount - 1 downTo 0) {
+            removeViewAt(i)
+        }
 
-        for (note in notes) {
+        for ((index, note) in notes.withIndex()) {
             val noteView = NoteView(context).apply {
                 this.note = note
                 this.onNoteClickListener = { clickedNote ->
@@ -71,28 +68,28 @@ class NoteStackView @JvmOverloads constructor(
                 }
                 layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
             }
-            addView(noteView)
+            addView(noteView, index)
         }
-
-        collapseButton = createCollapseButton()
-        addView(collapseButton)
 
         updateChildVisibility()
         requestLayout()
     }
 
     private fun createCollapseButton(): TextView {
+        val cornerRadius = 12.dp
+        val hPadding = 16.dp.toInt()
+        val vPadding = 14.dp.toInt()
         val bg = GradientDrawable().apply {
             setColor(ContextCompat.getColor(context, R.color.collapse_button_bg))
-            cornerRadius = collapseCornerRadius
+            this.cornerRadius = cornerRadius
         }
         return TextView(context).apply {
             text = context.getString(R.string.collapse)
             gravity = Gravity.CENTER
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, collapseTextSize)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
             setTextColor(ContextCompat.getColor(context, R.color.collapse_button_text))
             background = bg
-            setPadding(collapseHorizontalPadding, collapseVerticalPadding, collapseHorizontalPadding, collapseVerticalPadding)
+            setPadding(hPadding, vPadding, hPadding, vPadding)
             layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
             setOnClickListener {
                 onExpandChangeListener?.invoke(false)
@@ -105,13 +102,13 @@ class NoteStackView @JvmOverloads constructor(
             for (i in 0 until noteCount) {
                 getChildAt(i).visibility = VISIBLE
             }
-            collapseButton?.visibility = VISIBLE
+            collapseButton.visibility = VISIBLE
             isClickable = false
         } else {
             for (i in 0 until noteCount) {
                 getChildAt(i).visibility = if (i < stackMaxVisible) VISIBLE else GONE
             }
-            collapseButton?.visibility = GONE
+            collapseButton.visibility = GONE
             isClickable = true
         }
     }
