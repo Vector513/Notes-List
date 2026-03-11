@@ -14,4 +14,5 @@
 
     <color name="collapse_button_bg">#FFE0E0E0</color>
     <color name="collapse_button_text">#FF333333</color>
+    <color name="collapse_button_ripple">#22000000</color>
 </resources>

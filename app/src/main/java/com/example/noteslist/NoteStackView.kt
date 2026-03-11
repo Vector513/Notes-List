@@ -1,7 +1,9 @@
 package com.example.noteslist
 
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
 import android.util.AttributeSet
 import android.util.TypedValue
 import android.view.Gravity
@@ -83,14 +85,24 @@ class NoteStackView @JvmOverloads constructor(
             setColor(ContextCompat.getColor(context, R.color.collapse_button_bg))
             this.cornerRadius = cornerRadius
         }
+
+        val ripple = RippleDrawable(
+            ColorStateList.valueOf(
+                ContextCompat.getColor(context, R.color.collapse_button_ripple)
+            ),
+            bg,
+            null
+        )
+
         return TextView(context).apply {
             text = context.getString(R.string.collapse)
             gravity = Gravity.CENTER
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
             setTextColor(ContextCompat.getColor(context, R.color.collapse_button_text))
-            background = bg
+            background = ripple
             setPadding(hPadding, vPadding, hPadding, vPadding)
             layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
+
             setOnClickListener {
                 onExpandChangeListener?.invoke(false)
             }
