@@ -30,7 +30,7 @@ class NoteView @JvmOverloads constructor(
     attrs: AttributeSet? = null,
     defStyleAttr: Int = 0,
     defStyleRes: Int = 0
-) : View(context, attrs, defStyleAttr, defStyleRes) {
+) : View(context, attrs, defStyleAttr, defStyleRes), DpProvider {
 
     var note: Note? = null
         set(value) {
@@ -38,7 +38,7 @@ class NoteView @JvmOverloads constructor(
             onNoteChanged()
         }
 
-    var onNoteClickListener: ((Note) -> Unit)? = null
+    var onNoteClickListener: ((Note) -> Note)? = null
 
     private var bgColor: Int = 0
     private var txtColor: Int = 0
@@ -55,6 +55,7 @@ class NoteView @JvmOverloads constructor(
     private val titleRowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val badgeCirclePaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val badgeCheckPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val fadePaint = Paint()
 
     private val rectF = RectF()
@@ -63,7 +64,7 @@ class NoteView @JvmOverloads constructor(
     private val starPath = Path()
     private val checkPath = Path()
 
-    private val dateFormatter = DateTimeFormatter.ofPattern("d MMMM yyyy, HH:mm", Locale("ru"))
+    private val dateFormatter = DateTimeFormatter.ofPattern("d MMMM yyyy, HH:mm", Locale.forLanguageTag("ru"))
 
     private var cachedFormattedDate: String = ""
     private var cachedBodyLayout: StaticLayout? = null
@@ -83,8 +84,6 @@ class NoteView @JvmOverloads constructor(
     private val badgeMargin = 8.dp
     private val checkStrokeWidth = 2.dp
 
-    private val Int.dp: Float
-        get() = this * context.resources.displayMetrics.density
 
     init {
         context.withStyledAttributes(attrs, R.styleable.NoteView, defStyleAttr, defStyleRes) {
@@ -121,7 +120,11 @@ class NoteView @JvmOverloads constructor(
         }
 
         setOnClickListener {
-            note?.let { onNoteClickListener?.invoke(it) }
+            note?.let { current ->
+                onNoteClickListener?.invoke(current)?.let { updated ->
+                    note = updated
+                }
+            }
         }
 
         setLayerType(LAYER_TYPE_SOFTWARE, null)
@@ -180,6 +183,12 @@ class NoteView @JvmOverloads constructor(
             strokeWidth = checkStrokeWidth
             strokeCap = Paint.Cap.ROUND
             strokeJoin = Paint.Join.ROUND
+        }
+
+        borderPaint.apply {
+            color = Color.argb(80, 255, 255, 255)
+            style = Paint.Style.STROKE
+            strokeWidth = 1.dp
         }
     }
 
@@ -290,6 +299,8 @@ class NoteView @JvmOverloads constructor(
             canvas.drawReadBadge(right, bottom)
         }
 
+        canvas.drawBorder(left, top, right, bottom)
+
         pathsDirty = false
     }
 
@@ -368,6 +379,13 @@ class NoteView @JvmOverloads constructor(
             buildCheckPath(cx, cy, badgeRadius * CHECK_MARK_SCALE)
         }
         drawPath(checkPath, badgeCheckPaint)
+    }
+
+    private fun Canvas.drawBorder(left: Float, top: Float, right: Float, bottom: Float) {
+        val halfStroke = borderPaint.strokeWidth / 2
+        rectF.set(left, top, right, bottom)
+        rectF.inset(halfStroke, halfStroke)
+        drawRoundRect(rectF, cornerRadius, cornerRadius, borderPaint)
     }
 
     private fun buildStarPath(cx: Float, cy: Float, outerR: Float, innerR: Float) {
