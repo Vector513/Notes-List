@@ -104,6 +104,9 @@ class NoteView @JvmOverloads constructor(
         }
         shadowExtra = elevationSize * 1.5f
 
+        titleRowRadii[0] = cornerRadius; titleRowRadii[1] = cornerRadius
+        titleRowRadii[2] = cornerRadius; titleRowRadii[3] = cornerRadius
+
         setupPaints()
 
         if (isInEditMode) {
@@ -208,7 +211,7 @@ class NoteView @JvmOverloads constructor(
 
     private fun updateFadeShader() {
         if (fadeWidth <= 0) return
-        val fadeStart = fadeWidth * 0.7f
+        val fadeStart = fadeWidth * FADE_START_FRACTION
         fadePaint.shader = LinearGradient(
             fadeStart, 0f, fadeWidth.toFloat(), 0f,
             Color.TRANSPARENT, bgColor, Shader.TileMode.CLAMP
@@ -261,28 +264,46 @@ class NoteView @JvmOverloads constructor(
         val top = paddingTop.toFloat()
         val right = width - paddingRight.toFloat() - shadowExtra / 2
         val bottom = height - paddingBottom.toFloat() - shadowExtra
-
-        rectF.set(left, top, right, bottom)
-        canvas.drawRoundRect(rectF, cornerRadius, cornerRadius, backgroundPaint)
-
         val contentLeft = left + horizontalPadding
         val contentRight = right - horizontalPadding
 
+        canvas.drawBackground(left, top, right, bottom)
+
         val titleHeight = titlePaint.fontMetrics.let { it.descent - it.ascent }
         val titleRowHeight = titleRowVerticalPadding * 2 + titleHeight
-        val cr = cornerRadius
-        titleRowPath.reset()
-        rectF.set(left, top, right, top + titleRowHeight)
-        titleRowRadii[0] = cr; titleRowRadii[1] = cr
-        titleRowRadii[2] = cr; titleRowRadii[3] = cr
-        titleRowRadii[4] = 0f; titleRowRadii[5] = 0f
-        titleRowRadii[6] = 0f; titleRowRadii[7] = 0f
-        titleRowPath.addRoundRect(rectF, titleRowRadii, Path.Direction.CW)
-        canvas.drawPath(titleRowPath, titleRowPaint)
+        canvas.drawTitleRow(left, top, right, titleRowHeight)
 
         var currentY = top + titleRowVerticalPadding
+        currentY = canvas.drawTitleLine(n, contentLeft, contentRight, currentY, titleHeight)
 
-        val baseline = currentY - titlePaint.fontMetrics.ascent
+        val textWidth = (contentRight - contentLeft).toInt()
+        currentY = canvas.drawBody(contentLeft, currentY, textWidth)
+
+        canvas.drawMeta(contentLeft, currentY)
+
+        if (n.isRead) {
+            canvas.drawReadBadge(right, bottom)
+        }
+
+        pathsDirty = false
+    }
+
+    private fun Canvas.drawBackground(left: Float, top: Float, right: Float, bottom: Float) {
+        rectF.set(left, top, right, bottom)
+        drawRoundRect(rectF, cornerRadius, cornerRadius, backgroundPaint)
+    }
+
+    private fun Canvas.drawTitleRow(left: Float, top: Float, right: Float, titleRowHeight: Float) {
+        titleRowPath.reset()
+        rectF.set(left, top, right, top + titleRowHeight)
+        titleRowPath.addRoundRect(rectF, titleRowRadii, Path.Direction.CW)
+        drawPath(titleRowPath, titleRowPaint)
+    }
+
+    private fun Canvas.drawTitleLine(
+        n: Note, contentLeft: Float, contentRight: Float, y: Float, titleHeight: Float
+    ): Float {
+        val baseline = y - titlePaint.fontMetrics.ascent
         val textCenterY = baseline + (titlePaint.fontMetrics.ascent + titlePaint.fontMetrics.descent) / 2
 
         val textStartX: Float = if (n.isImportant) {
@@ -290,7 +311,7 @@ class NoteView @JvmOverloads constructor(
                 val starCx = contentLeft + starSize / 2
                 buildStarPath(starCx, textCenterY - starVerticalOffset, starSize / 2, starSize / 4)
             }
-            canvas.drawPath(starPath, starPaint)
+            drawPath(starPath, starPaint)
             contentLeft + starSize + starRightMargin
         } else {
             contentLeft
@@ -299,49 +320,43 @@ class NoteView @JvmOverloads constructor(
         val ellipsizedTitle = TextUtils.ellipsize(
             n.title, titlePaint, contentRight - textStartX, TextUtils.TruncateAt.END
         )
-        canvas.drawText(
+        drawText(
             ellipsizedTitle, 0, ellipsizedTitle.length,
-            textStartX, currentY - titlePaint.fontMetrics.ascent, titlePaint
+            textStartX, y - titlePaint.fontMetrics.ascent, titlePaint
         )
-        currentY += titleHeight + titleRowVerticalPadding + lineSpacing
+        return y + titleHeight + titleRowVerticalPadding + lineSpacing
+    }
 
-        val textWidth = (contentRight - contentLeft).toInt()
-        val layout = getOrCreateBodyLayout(textWidth)
-        if (layout != null) {
-            canvas.withTranslation(contentLeft, currentY) {
-                layout.draw(this)
-
-                val isTruncated = layout.lineCount >= MAX_TEXT_LINES &&
-                        layout.getEllipsisCount(layout.lineCount - 1) > 0
-                if (isTruncated) {
-                    val lastLineTop = layout.getLineTop(layout.lineCount - 1).toFloat()
-                    drawRect(
-                        textWidth * 0.7f,
-                        lastLineTop,
-                        textWidth.toFloat(),
-                        layout.height.toFloat(),
-                        fadePaint
-                    )
-                }
+    private fun Canvas.drawBody(contentLeft: Float, y: Float, textWidth: Int): Float {
+        val layout = getOrCreateBodyLayout(textWidth) ?: return y + metaTopMargin
+        withTranslation(contentLeft, y) {
+            layout.draw(this)
+            val isTruncated = layout.lineCount >= MAX_TEXT_LINES &&
+                    layout.getEllipsisCount(layout.lineCount - 1) > 0
+            if (isTruncated) {
+                val lastLineTop = layout.getLineTop(layout.lineCount - 1).toFloat()
+                drawRect(
+                    textWidth * FADE_START_FRACTION, lastLineTop,
+                    textWidth.toFloat(), layout.height.toFloat(),
+                    fadePaint
+                )
             }
-            currentY += layout.height + metaTopMargin
-        } else {
-            currentY += metaTopMargin
         }
+        return y + layout.height + metaTopMargin
+    }
 
-        canvas.drawText(cachedFormattedDate, contentLeft, currentY - metaPaint.fontMetrics.ascent, metaPaint)
+    private fun Canvas.drawMeta(contentLeft: Float, y: Float) {
+        drawText(cachedFormattedDate, contentLeft, y - metaPaint.fontMetrics.ascent, metaPaint)
+    }
 
-        if (n.isRead) {
-            val cx = right - badgeMargin - badgeRadius
-            val cy = bottom - badgeMargin - badgeRadius
-            canvas.drawCircle(cx, cy, badgeRadius, badgeCirclePaint)
-            if (pathsDirty) {
-                buildCheckPath(cx, cy, badgeRadius * 0.65f)
-            }
-            canvas.drawPath(checkPath, badgeCheckPaint)
+    private fun Canvas.drawReadBadge(right: Float, bottom: Float) {
+        val cx = right - badgeMargin - badgeRadius
+        val cy = bottom - badgeMargin - badgeRadius
+        drawCircle(cx, cy, badgeRadius, badgeCirclePaint)
+        if (pathsDirty) {
+            buildCheckPath(cx, cy, badgeRadius * CHECK_MARK_SCALE)
         }
-
-        pathsDirty = false
+        drawPath(checkPath, badgeCheckPaint)
     }
 
     private fun buildStarPath(cx: Float, cy: Float, outerR: Float, innerR: Float) {
@@ -380,5 +395,7 @@ class NoteView @JvmOverloads constructor(
     companion object {
         private const val MAX_TEXT_LINES = 2
         private const val META_ALPHA = 150
+        private const val CHECK_MARK_SCALE = 0.65f
+        private const val FADE_START_FRACTION = 0.7f
     }
 }
