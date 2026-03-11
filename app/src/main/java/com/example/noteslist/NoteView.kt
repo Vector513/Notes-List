@@ -37,6 +37,8 @@ class NoteView @JvmOverloads constructor(
             onNoteChanged()
         }
 
+    var onNoteClickListener: ((Note) -> Unit)? = null
+
     private var bgColor: Int = 0
     private var txtColor: Int = 0
     private var titleRowColor: Int = 0
@@ -115,12 +117,7 @@ class NoteView @JvmOverloads constructor(
         }
 
         setOnClickListener {
-            note?.let { n ->
-                n.isRead = !n.isRead
-                pathsDirty = true
-                applyStyle()
-                invalidate()
-            }
+            note?.let { onNoteClickListener?.invoke(it) }
         }
 
         setLayerType(LAYER_TYPE_SOFTWARE, null)

@@ -21,5 +21,9 @@ class MainActivity : AppCompatActivity() {
 
         val noteView = findViewById<NoteView>(R.id.noteView)
         noteView.note = notes.first()
+        noteView.onNoteClickListener = { note ->
+            note.isRead = !note.isRead
+            noteView.note = note
+        }
     }
 }
