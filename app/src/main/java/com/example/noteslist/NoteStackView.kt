@@ -48,7 +48,10 @@ class NoteStackView @JvmOverloads constructor(
         }
     }
 
-    fun setNotes(notes: List<Note>) {
+    fun setNotes(
+        notes: List<Note>,
+        onNoteClickListener: ((Note) -> Note)? = null
+    ) {
         removeAllViews()
         collapseButton = null
         isExpanded = false
@@ -57,6 +60,9 @@ class NoteStackView @JvmOverloads constructor(
         for (note in sorted) {
             val noteView = NoteView(context).apply {
                 this.note = note
+                this.onNoteClickListener = { clickedNote ->
+                    onNoteClickListener?.invoke(clickedNote) ?: clickedNote
+                }
                 layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
             }
             addView(noteView)
