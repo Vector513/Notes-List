@@ -46,7 +46,7 @@ class NoteStackView @JvmOverloads constructor(
             stackMaxVisible = getInteger(R.styleable.NoteStackView_stackMaxVisible, stackMaxVisible)
         }
         setOnClickListener {
-            if (!isExpanded) {
+            if (!isExpanded && noteCount > 1) {
                 onExpandChangeListener?.invoke(true)
             }
         }
@@ -110,23 +110,27 @@ class NoteStackView @JvmOverloads constructor(
     }
 
     private fun updateChildVisibility() {
+        if (noteCount == 1) {
+            getChildAt(0).visibility = VISIBLE
+            collapseButton.visibility = GONE
+            return
+        }
+
         if (isExpanded) {
             for (i in 0 until noteCount) {
                 getChildAt(i).visibility = VISIBLE
             }
             collapseButton.visibility = VISIBLE
-            isClickable = false
         } else {
             for (i in 0 until noteCount) {
                 getChildAt(i).visibility = if (i < stackMaxVisible) VISIBLE else GONE
             }
             collapseButton.visibility = GONE
-            isClickable = true
         }
     }
 
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
-        return !isExpanded
+        return !isExpanded && noteCount > 1
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
