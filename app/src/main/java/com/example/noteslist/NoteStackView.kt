@@ -63,8 +63,7 @@ class NoteStackView @JvmOverloads constructor(
         removeAllViews()
         collapseButton = null
 
-        val sorted = notes.sortedByDescending { it.createdTime }
-        for (note in sorted) {
+        for (note in notes) {
             val noteView = NoteView(context).apply {
                 this.note = note
                 this.onNoteClickListener = { clickedNote ->

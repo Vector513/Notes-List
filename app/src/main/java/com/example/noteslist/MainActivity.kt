@@ -23,7 +23,7 @@ class MainActivity : AppCompatActivity() {
         noteStackView.onExpandChangeListener = { expanded ->
             noteStackView.isExpanded = expanded
         }
-        noteStackView.setNotes(notes.subList(0, 3)) { note ->
+        noteStackView.setNotes(notes.subList(0, 3).sortedByDescending { it.createdTime }) { note ->
             note.isRead = !note.isRead
             note
         }
