@@ -30,7 +30,7 @@ class NoteView @JvmOverloads constructor(
     attrs: AttributeSet? = null,
     defStyleAttr: Int = 0,
     defStyleRes: Int = 0
-) : View(context, attrs, defStyleAttr, defStyleRes) {
+) : View(context, attrs, defStyleAttr, defStyleRes), DpProvider {
 
     var note: Note? = null
         set(value) {
@@ -84,8 +84,6 @@ class NoteView @JvmOverloads constructor(
     private val badgeMargin = 8.dp
     private val checkStrokeWidth = 2.dp
 
-    private val Int.dp: Float
-        get() = this * context.resources.displayMetrics.density
 
     init {
         context.withStyledAttributes(attrs, R.styleable.NoteView, defStyleAttr, defStyleRes) {

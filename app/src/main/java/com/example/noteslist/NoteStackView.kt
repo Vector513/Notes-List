@@ -16,9 +16,9 @@ class NoteStackView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
     defStyleAttr: Int = 0
-) : ViewGroup(context, attrs, defStyleAttr) {
+) : ViewGroup(context, attrs, defStyleAttr), DpProvider {
 
-    private var stackSpacing: Float = 20f * context.resources.displayMetrics.density
+    private var stackSpacing: Float = 20.dp
     private var stackMaxVisible: Int = 3
     private var isExpanded: Boolean = false
 
@@ -27,11 +27,11 @@ class NoteStackView @JvmOverloads constructor(
     private val noteCount: Int
         get() = childCount - 1
 
-    private val dp = context.resources.displayMetrics.density
-    private val collapseCornerRadius = 12f * dp
+
+    private val collapseCornerRadius = 12.dp
     private val collapseTextSize = 16f
-    private val collapseHorizontalPadding = (16 * dp).toInt()
-    private val collapseVerticalPadding = (14 * dp).toInt()
+    private val collapseHorizontalPadding = 16.dp.toInt()
+    private val collapseVerticalPadding = 14.dp.toInt()
 
     init {
         isChildrenDrawingOrderEnabled = true
