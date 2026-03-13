@@ -7,7 +7,8 @@ class NotesAdapter(private val items: List<NoteListItem>) : RecyclerView.Adapter
 
     private val delegates: List<AdapterDelegate> = listOf(
         ImportantNoteDelegate(),
-        NoteStackDelegate()
+        NoteStackDelegate(),
+        DateSeparatorDelegate()
     )
 
     override fun getItemViewType(position: Int): Int =
