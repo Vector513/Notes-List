@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="NoteStyle"/>
+
+    <style name="NoteStyle.NotRead">
+        <item name="noteBackgroundColor">@color/note_bg_unread</item>
+        <item name="noteTextColor">@color/note_text_default</item>
+        <item name="noteTitleRowColor">@color/note_title_row_bg</item>
+        <item name="noteCornerRadius">12dp</item>
+        <item name="noteElevation">4dp</item>
+    </style>
+
+    <style name="NoteStyle.Read">
+        <item name="noteBackgroundColor">@color/note_bg_read</item>
+        <item name="noteTextColor">@color/note_text_read</item>
+        <item name="noteTitleRowColor">@color/note_title_row_bg_read</item>
+        <item name="noteCornerRadius">12dp</item>
+        <item name="noteElevation">4dp</item>
+    </style>
+</resources>

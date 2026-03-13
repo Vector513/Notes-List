@@ -18,5 +18,14 @@ class MainActivity : AppCompatActivity() {
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
             insets
         }
+
+        val noteStackView = findViewById<NoteStackView>(R.id.noteStackView)
+        noteStackView.onExpandChangeListener = { expanded ->
+            noteStackView.isExpanded = expanded
+        }
+        noteStackView.setNotes(notes.subList(0, 3).sortedByDescending { it.createdTime }) { note ->
+            note.isRead = !note.isRead
+            note
+        }
     }
 }
