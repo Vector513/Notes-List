@@ -58,19 +58,20 @@ class NoteStackView @JvmOverloads constructor(
         notes: List<Note>,
         onNoteClickListener: ((Note) -> Note)? = null
     ) {
-        for (i in noteCount - 1 downTo 0) {
-            removeViewAt(i)
+        while (noteCount > notes.size) {
+            removeViewAt(noteCount - 1)
         }
 
         for ((index, note) in notes.withIndex()) {
-            val noteView = NoteView(context).apply {
-                this.note = note
-                this.onNoteClickListener = { clickedNote ->
-                    onNoteClickListener?.invoke(clickedNote) ?: clickedNote
-                }
-                layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
+            val noteView = if (index < noteCount) {
+                getChildAt(index) as NoteView
+            } else {
+                NoteView(context).apply {
+                    layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
+                }.also { addView(it, index) }
             }
-            addView(noteView, index)
+            noteView.note = note
+            noteView.onNoteClickListener = onNoteClickListener
         }
 
         updateChildVisibility()
@@ -160,8 +161,8 @@ class NoteStackView @JvmOverloads constructor(
                     val w = MeasureSpec.makeMeasureSpec(availableWidth - leftOffset, MeasureSpec.EXACTLY)
                     getChildAt(i).measure(w, childHeightSpec)
                 }
-                val topHeight = getChildAt(visibleCount - 1).measuredHeight
-                totalHeight = topHeight + (stackSpacing * (visibleCount - 1)).toInt()
+                val frontHeight = getChildAt(0).measuredHeight
+                totalHeight = frontHeight + (stackSpacing * (visibleCount - 1)).toInt()
             }
         }
 
