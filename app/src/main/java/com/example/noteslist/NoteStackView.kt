@@ -155,11 +155,10 @@ class NoteStackView @JvmOverloads constructor(
             if (visibleCount == 0) {
                 totalHeight = 0
             } else {
-                for (i in visibleCount - 1 downTo 0) {
-                    val stackIndex = visibleCount - 1 - i
-                    val leftOffset = (stackIndex * stackSpacing).toInt()
-                    val w = MeasureSpec.makeMeasureSpec(availableWidth - leftOffset, MeasureSpec.EXACTLY)
-                    getChildAt(i).measure(w, childHeightSpec)
+                val noteWidth = availableWidth - (stackSpacing * (visibleCount - 1)).toInt()
+                val childWidthSpec = MeasureSpec.makeMeasureSpec(noteWidth, MeasureSpec.EXACTLY)
+                for (i in 0 until visibleCount) {
+                    getChildAt(i).measure(childWidthSpec, childHeightSpec)
                 }
                 val frontHeight = getChildAt(0).measuredHeight
                 totalHeight = frontHeight + (stackSpacing * (visibleCount - 1)).toInt()
