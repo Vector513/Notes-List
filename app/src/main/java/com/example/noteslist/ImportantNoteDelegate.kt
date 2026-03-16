@@ -33,7 +33,7 @@ class ImportantNoteDelegate : AdapterDelegate {
     class ViewHolder(private val noteView: NoteView) : RecyclerView.ViewHolder(noteView) {
 
         init {
-            noteView.onNoteClickListener = { n -> n.copy(isRead = !n.isRead) }
+            noteView.onNoteClickListener = { n -> n.also { it.isRead = !it.isRead } }
         }
 
         fun bind(note: Note) {

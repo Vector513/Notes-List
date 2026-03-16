@@ -7,6 +7,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import java.time.ZoneId
 
 class MainActivity : AppCompatActivity() {
     private val notes = NoteRepository.getNotes()
@@ -27,11 +28,21 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun buildNoteListItems(): List<NoteListItem> {
-        val (importantNotes, regularNotes) = notes.partition { it.isImportant }
+        val zone = ZoneId.systemDefault()
         return buildList {
-            importantNotes.mapTo(this) { NoteListItem.ImportantNote(it) }
-            val sortedRegular = regularNotes.sortedByDescending { it.createdTime }
-            if (sortedRegular.isNotEmpty()) add(NoteListItem.NoteStack(sortedRegular))
+            notes
+                .groupBy { it.createdTime.atZoneSameInstant(zone).toLocalDate() }
+                .entries
+                .sortedByDescending { it.key }
+                .forEach { (date, notesForDate) ->
+                    add(NoteListItem.DateSeparator(date))
+                    val (importantNotes, regularNotes) = notesForDate.partition { it.isImportant }
+                    importantNotes
+                        .sortedByDescending { it.createdTime }
+                        .forEach { add(NoteListItem.ImportantNote(it)) }
+                    val sortedRegular = regularNotes.sortedByDescending { it.createdTime }
+                    if (sortedRegular.isNotEmpty()) add(NoteListItem.NoteStack(sortedRegular))
+                }
         }
     }
 }

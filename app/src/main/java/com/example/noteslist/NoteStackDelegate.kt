@@ -16,8 +16,8 @@ class NoteStackDelegate : AdapterDelegate {
                 RecyclerView.LayoutParams.MATCH_PARENT,
                 RecyclerView.LayoutParams.WRAP_CONTENT
             )
-            val p = 12.dp.toInt()
-            setPadding(p, p, p, p)
+            val h = 12.dp.toInt()
+            setPadding(h, 0, h, 0)
         }
         return ViewHolder(stackView)
     }
@@ -32,7 +32,7 @@ class NoteStackDelegate : AdapterDelegate {
 
     class ViewHolder(private val stackView: NoteStackView) : RecyclerView.ViewHolder(stackView) {
 
-        private val onNoteClick: (Note) -> Note = { note -> note.copy(isRead = !note.isRead) }
+        private val onNoteClick: (Note) -> Note = { note -> note.also { it.isRead = !it.isRead } }
 
         init {
             stackView.onExpandChangeListener = { expanded ->
