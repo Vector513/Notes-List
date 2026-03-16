@@ -5,6 +5,9 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import java.time.ZoneId
 
 class MainActivity : AppCompatActivity() {
     private val notes = NoteRepository.getNotes()
@@ -19,13 +22,27 @@ class MainActivity : AppCompatActivity() {
             insets
         }
 
-        val noteStackView = findViewById<NoteStackView>(R.id.noteStackView)
-        noteStackView.onExpandChangeListener = { expanded ->
-            noteStackView.isExpanded = expanded
-        }
-        noteStackView.setNotes(notes.subList(0, 3).sortedByDescending { it.createdTime }) { note ->
-            note.isRead = !note.isRead
-            note
+        val recyclerView = findViewById<RecyclerView>(R.id.recyclerView)
+        recyclerView.layoutManager = LinearLayoutManager(this)
+        recyclerView.adapter = NotesAdapter(buildNoteListItems())
+    }
+
+    private fun buildNoteListItems(): List<NoteListItem> {
+        val zone = ZoneId.systemDefault()
+        return buildList {
+            notes
+                .groupBy { it.createdTime.atZoneSameInstant(zone).toLocalDate() }
+                .entries
+                .sortedByDescending { it.key }
+                .forEach { (date, notesForDate) ->
+                    add(NoteListItem.DateSeparator(date))
+                    val (importantNotes, regularNotes) = notesForDate.partition { it.isImportant }
+                    importantNotes
+                        .sortedByDescending { it.createdTime }
+                        .forEach { add(NoteListItem.ImportantNote(it)) }
+                    val sortedRegular = regularNotes.sortedByDescending { it.createdTime }
+                    if (sortedRegular.isNotEmpty()) add(NoteListItem.NoteStack(sortedRegular))
+                }
         }
     }
 }
