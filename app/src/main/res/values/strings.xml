@@ -1,4 +1,6 @@
 <resources>
     <string name="app_name">NotesList</string>
     <string name="collapse">Свернуть</string>
+    <string name="date_today">Сегодня</string>
+    <string name="date_yesterday">Вчера</string>
 </resources>

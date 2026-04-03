@@ -10,8 +10,6 @@ class DateSeparatorDelegate : AdapterDelegate {
     override fun isForViewType(items: List<NoteListItem>, position: Int) =
         items[position] is NoteListItem.DateSeparator
 
-    override fun getViewType() = VIEW_TYPE
-
     override fun onCreateViewHolder(parent: ViewGroup): RecyclerView.ViewHolder {
         val view = DateSeparatorView(parent.context).apply {
             layoutParams = RecyclerView.LayoutParams(
@@ -37,14 +35,10 @@ class DateSeparatorDelegate : AdapterDelegate {
         fun bind(date: LocalDate) {
             val today = LocalDate.now()
             view.text = when (date) {
-                today -> "Сегодня"
-                today.minusDays(1) -> "Вчера"
+                today -> view.context.getString(R.string.date_today)
+                today.minusDays(1) -> view.context.getString(R.string.date_yesterday)
                 else -> date.format(formatter)
             }
         }
-    }
-
-    companion object {
-        const val VIEW_TYPE = 3
     }
 }

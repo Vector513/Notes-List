@@ -8,16 +8,12 @@ class NoteStackDelegate : AdapterDelegate {
     override fun isForViewType(items: List<NoteListItem>, position: Int) =
         items[position] is NoteListItem.NoteStack
 
-    override fun getViewType() = VIEW_TYPE
-
     override fun onCreateViewHolder(parent: ViewGroup): RecyclerView.ViewHolder {
         val stackView = NoteStackView(parent.context).apply {
             layoutParams = RecyclerView.LayoutParams(
                 RecyclerView.LayoutParams.MATCH_PARENT,
                 RecyclerView.LayoutParams.WRAP_CONTENT
             )
-            val h = 12.dp.toInt()
-            setPadding(h, 0, h, 0)
         }
         return ViewHolder(stackView)
     }
@@ -44,9 +40,5 @@ class NoteStackDelegate : AdapterDelegate {
             stackView.isExpanded = false
             stackView.setNotes(notes, onNoteClick)
         }
-    }
-
-    companion object {
-        const val VIEW_TYPE = 2
     }
 }

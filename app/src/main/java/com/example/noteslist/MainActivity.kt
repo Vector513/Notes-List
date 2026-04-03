@@ -24,6 +24,7 @@ class MainActivity : AppCompatActivity() {
 
         val recyclerView = findViewById<RecyclerView>(R.id.recyclerView)
         recyclerView.layoutManager = LinearLayoutManager(this)
+        recyclerView.addItemDecoration(NoteListItemDecoration(this))
         recyclerView.adapter = NotesAdapter(buildNoteListItems())
     }
 

@@ -8,16 +8,12 @@ class ImportantNoteDelegate : AdapterDelegate {
     override fun isForViewType(items: List<NoteListItem>, position: Int) =
         items[position] is NoteListItem.ImportantNote
 
-    override fun getViewType() = VIEW_TYPE
-
     override fun onCreateViewHolder(parent: ViewGroup): RecyclerView.ViewHolder {
         val noteView = NoteView(parent.context).apply {
             layoutParams = RecyclerView.LayoutParams(
                 RecyclerView.LayoutParams.MATCH_PARENT,
                 RecyclerView.LayoutParams.WRAP_CONTENT
             )
-            val h = 12.dp.toInt()
-            setPadding(h, 0, h, 0)
         }
         return ViewHolder(noteView)
     }
@@ -39,9 +35,5 @@ class ImportantNoteDelegate : AdapterDelegate {
         fun bind(note: Note) {
             noteView.note = note
         }
-    }
-
-    companion object {
-        const val VIEW_TYPE = 1
     }
 }

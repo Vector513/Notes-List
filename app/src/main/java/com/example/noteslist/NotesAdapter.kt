@@ -11,14 +11,17 @@ class NotesAdapter(private val items: List<NoteListItem>) : RecyclerView.Adapter
         DateSeparatorDelegate()
     )
 
+    private val viewTypes: Map<Int, AdapterDelegate> =
+        delegates.associateBy { it.javaClass.name.hashCode() }
+
     override fun getItemViewType(position: Int): Int =
-        delegates.first { it.isForViewType(items, position) }.getViewType()
+        delegates.first { it.isForViewType(items, position) }.javaClass.name.hashCode()
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder =
-        delegates.first { it.getViewType() == viewType }.onCreateViewHolder(parent)
+        viewTypes.getValue(viewType).onCreateViewHolder(parent)
 
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) =
-        delegates.first { it.getViewType() == holder.itemViewType }.onBindViewHolder(holder, items, position)
+        viewTypes.getValue(holder.itemViewType).onBindViewHolder(holder, items, position)
 
     override fun getItemCount() = items.size
 }
