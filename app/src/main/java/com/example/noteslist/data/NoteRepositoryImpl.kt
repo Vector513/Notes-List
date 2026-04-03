@@ -1,13 +1,15 @@
-package com.example.noteslist
+package com.example.noteslist.data
 
+import com.example.noteslist.domain.Note
+import com.example.noteslist.domain.NoteRepository
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 
-object NoteRepository {
+object NoteRepositoryImpl : NoteRepository {
 
     private val msk = ZoneOffset.ofHours(3)
 
-    fun getNotes(): List<Note> {
+    override fun getNotes(): List<Note> {
         val today = OffsetDateTime.now(msk)
         val yesterday = today.minusDays(1)
         return listOf(

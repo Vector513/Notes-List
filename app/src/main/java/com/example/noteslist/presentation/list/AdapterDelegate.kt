@@ -1,4 +1,4 @@
-package com.example.noteslist
+package com.example.noteslist.presentation.list
 
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView

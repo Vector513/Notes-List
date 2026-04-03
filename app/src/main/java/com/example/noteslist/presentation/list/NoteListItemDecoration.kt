@@ -1,4 +1,6 @@
-package com.example.noteslist
+package com.example.noteslist.presentation.list
+
+import com.example.noteslist.presentation.view.DpProvider
 
 import android.content.Context
 import android.graphics.Rect

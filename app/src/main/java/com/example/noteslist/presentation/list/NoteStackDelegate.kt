@@ -1,4 +1,7 @@
-package com.example.noteslist
+package com.example.noteslist.presentation.list
+
+import com.example.noteslist.presentation.view.NoteStackView
+import com.example.noteslist.domain.Note
 
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView

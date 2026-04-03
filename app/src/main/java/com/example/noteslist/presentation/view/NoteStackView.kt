@@ -1,4 +1,7 @@
-package com.example.noteslist
+package com.example.noteslist.presentation.view
+
+import com.example.noteslist.R
+import com.example.noteslist.domain.Note
 
 import android.content.Context
 import android.content.res.ColorStateList

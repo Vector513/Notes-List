@@ -1,4 +1,4 @@
-package com.example.noteslist
+package com.example.noteslist.presentation.view
 
 import android.content.Context
 

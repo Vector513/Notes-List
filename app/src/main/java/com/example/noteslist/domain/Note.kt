@@ -1,4 +1,4 @@
-package com.example.noteslist
+package com.example.noteslist.domain
 
 import java.time.OffsetDateTime
 

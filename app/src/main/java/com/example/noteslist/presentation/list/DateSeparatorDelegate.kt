@@ -1,4 +1,7 @@
-package com.example.noteslist
+package com.example.noteslist.presentation.list
+
+import com.example.noteslist.presentation.view.DateSeparatorView
+import com.example.noteslist.R
 
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView

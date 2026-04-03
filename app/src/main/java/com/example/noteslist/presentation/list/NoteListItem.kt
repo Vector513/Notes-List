@@ -1,4 +1,6 @@
-package com.example.noteslist
+package com.example.noteslist.presentation.list
+
+import com.example.noteslist.domain.Note
 
 import java.time.LocalDate
 
