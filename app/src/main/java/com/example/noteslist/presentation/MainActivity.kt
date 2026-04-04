@@ -1,4 +1,4 @@
-package com.example.noteslist.presentation.list
+package com.example.noteslist.presentation
 
 import android.os.Bundle
 import androidx.activity.enableEdgeToEdge
@@ -8,7 +8,10 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.noteslist.R
-import com.example.noteslist.data.NoteRepositoryImpl
+import com.example.noteslist.domain.NoteRepositoryImpl
+import com.example.noteslist.presentation.list.NoteListItem
+import com.example.noteslist.presentation.list.NoteListItemDecoration
+import com.example.noteslist.presentation.list.NotesAdapter
 import java.time.ZoneId
 
 class MainActivity : AppCompatActivity() {
