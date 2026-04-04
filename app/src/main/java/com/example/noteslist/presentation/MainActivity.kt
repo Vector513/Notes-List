@@ -12,6 +12,7 @@ import com.example.noteslist.domain.NoteRepositoryImpl
 import com.example.noteslist.presentation.list.NoteListItem
 import com.example.noteslist.presentation.list.NoteListItemDecoration
 import com.example.noteslist.presentation.list.NotesAdapter
+import com.google.android.material.floatingactionbutton.FloatingActionButton
 import java.time.ZoneId
 
 class MainActivity : AppCompatActivity() {
@@ -31,6 +32,21 @@ class MainActivity : AppCompatActivity() {
         recyclerView.layoutManager = LinearLayoutManager(this)
         recyclerView.addItemDecoration(NoteListItemDecoration(this))
         recyclerView.adapter = NotesAdapter(buildNoteListItems())
+
+        val fab = findViewById<FloatingActionButton>(R.id.fab)
+        fab.setOnClickListener {
+            // TODO: открыть экран создания заметки
+        }
+
+        recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                if (dy != 0) fab.hide()
+            }
+
+            override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
+                if (newState == RecyclerView.SCROLL_STATE_IDLE) fab.show()
+            }
+        })
     }
 
     private fun buildNoteListItems(): List<NoteListItem> {
