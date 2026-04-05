@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.view.View
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
+import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.noteslist.R
@@ -26,7 +27,7 @@ class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
 
         val fab = view.findViewById<FloatingActionButton>(R.id.fab)
         fab.setOnClickListener {
-            // TODO: navigate to editor
+            findNavController().navigate(R.id.action_list_to_editor)
         }
 
         recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
