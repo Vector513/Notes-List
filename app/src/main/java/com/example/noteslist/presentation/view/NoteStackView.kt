@@ -59,7 +59,8 @@ class NoteStackView @JvmOverloads constructor(
 
     fun setNotes(
         notes: List<Note>,
-        onNoteClickListener: ((Note) -> Note)? = null
+        onNoteClickListener: ((Note) -> Unit)? = null,
+        onNoteLongClickListener: ((Note) -> Unit)? = null
     ) {
         while (noteCount > notes.size) {
             removeViewAt(noteCount - 1)
@@ -75,6 +76,7 @@ class NoteStackView @JvmOverloads constructor(
             }
             noteView.note = note
             noteView.onNoteClickListener = onNoteClickListener
+            noteView.onNoteLongClickListener = onNoteLongClickListener
         }
 
         updateChildVisibility()

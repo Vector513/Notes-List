@@ -6,7 +6,10 @@ import com.example.noteslist.domain.Note
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
 
-class ImportantNoteDelegate : AdapterDelegate {
+class ImportantNoteDelegate(
+    private val onNoteClick: (Note) -> Unit,
+    private val onNoteLongClick: (Note) -> Unit
+) : AdapterDelegate {
 
     override fun isForViewType(items: List<NoteListItem>, position: Int) =
         items[position] is NoteListItem.ImportantNote
@@ -18,7 +21,7 @@ class ImportantNoteDelegate : AdapterDelegate {
                 RecyclerView.LayoutParams.WRAP_CONTENT
             )
         }
-        return ViewHolder(noteView)
+        return ViewHolder(noteView, onNoteClick, onNoteLongClick)
     }
 
     override fun onBindViewHolder(
@@ -29,10 +32,15 @@ class ImportantNoteDelegate : AdapterDelegate {
         (holder as ViewHolder).bind((items[position] as NoteListItem.ImportantNote).note)
     }
 
-    class ViewHolder(private val noteView: NoteView) : RecyclerView.ViewHolder(noteView) {
+    class ViewHolder(
+        private val noteView: NoteView,
+        onNoteClick: (Note) -> Unit,
+        onNoteLongClick: (Note) -> Unit
+    ) : RecyclerView.ViewHolder(noteView) {
 
         init {
-            noteView.onNoteClickListener = { n -> n.also { it.isRead = !it.isRead } }
+            noteView.onNoteClickListener = onNoteClick
+            noteView.onNoteLongClickListener = onNoteLongClick
         }
 
         fun bind(note: Note) {

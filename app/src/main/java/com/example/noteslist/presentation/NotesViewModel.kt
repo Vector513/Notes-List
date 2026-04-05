@@ -22,4 +22,19 @@ class NotesViewModel : ViewModel() {
             )
         )
     }
+
+    fun updateNote(id: Long, title: String, text: String, isImportant: Boolean, isRead: Boolean) {
+        val index = _notes.indexOfFirst { it.id == id }
+        if (index < 0) return
+        _notes[index] = _notes[index].copy(
+            title = title,
+            text = text,
+            isImportant = isImportant,
+            isRead = isRead
+        )
+    }
+
+    fun toggleIsRead(note: Note) {
+        note.isRead = !note.isRead
+    }
 }

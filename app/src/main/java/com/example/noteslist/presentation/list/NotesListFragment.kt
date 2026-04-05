@@ -2,6 +2,7 @@ package com.example.noteslist.presentation.list
 
 import android.os.Bundle
 import android.view.View
+import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.navigation.fragment.findNavController
@@ -16,18 +17,28 @@ import java.time.ZoneId
 class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
 
     private val viewModel: NotesViewModel by activityViewModels()
+    private lateinit var adapter: NotesAdapter
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
+        adapter = NotesAdapter(
+            items = buildNoteListItems(viewModel.notes),
+            onNoteClick = { note -> navigateToEditor(note) },
+            onNoteLongClick = { note ->
+                viewModel.toggleIsRead(note)
+                adapter.notifyNoteChanged(note)
+            }
+        )
+
         val recyclerView = view.findViewById<RecyclerView>(R.id.recyclerView)
         recyclerView.layoutManager = LinearLayoutManager(requireContext())
         recyclerView.addItemDecoration(NoteListItemDecoration(requireContext()))
-        recyclerView.adapter = NotesAdapter(buildNoteListItems(viewModel.notes))
+        recyclerView.adapter = adapter
 
         val fab = view.findViewById<FloatingActionButton>(R.id.fab)
         fab.setOnClickListener {
-            findNavController().navigate(R.id.action_list_to_editor)
+            findNavController().navigate(R.id.action_list_to_create)
         }
 
         recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
@@ -39,6 +50,18 @@ class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
                 if (newState == RecyclerView.SCROLL_STATE_IDLE) fab.show()
             }
         })
+    }
+
+    override fun onResume() {
+        super.onResume()
+        adapter.updateItems(buildNoteListItems(viewModel.notes))
+    }
+
+    private fun navigateToEditor(note: Note) {
+        findNavController().navigate(
+            R.id.action_list_to_edit,
+            bundleOf("note" to note)
+        )
     }
 
     private fun buildNoteListItems(notes: List<Note>): List<NoteListItem> {

@@ -1,4 +1,4 @@
-package com.example.noteslist.presentation.editor
+package com.example.noteslist.presentation.editor.edit
 
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -9,12 +9,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.platform.ComposeView
+import androidx.core.os.BundleCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.navigation.fragment.findNavController
+import com.example.noteslist.domain.Note
 import com.example.noteslist.presentation.NotesViewModel
 
-class NoteEditorFragment : Fragment() {
+class NoteEditFragment : Fragment() {
 
     private val viewModel: NotesViewModel by activityViewModels()
 
@@ -24,12 +26,16 @@ class NoteEditorFragment : Fragment() {
         savedInstanceState: Bundle?
     ): View = ComposeView(requireContext()).apply {
         setContent {
+            val note = BundleCompat.getParcelable(requireArguments(), "note", Note::class.java)
+                ?: return@setContent
+
             MaterialTheme(
                 colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()
             ) {
-                NoteEditorScreen(
-                    onAddClick = { title, text, isImportant ->
-                        viewModel.addNote(title, text, isImportant)
+                NoteEditScreen(
+                    note = note,
+                    onSave = { title, text, isImportant, isRead ->
+                        viewModel.updateNote(note.id, title, text, isImportant, isRead)
                         findNavController().popBackStack()
                     }
                 )

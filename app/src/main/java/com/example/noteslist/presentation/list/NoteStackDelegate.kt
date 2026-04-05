@@ -6,7 +6,10 @@ import com.example.noteslist.domain.Note
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
 
-class NoteStackDelegate : AdapterDelegate {
+class NoteStackDelegate(
+    private val onNoteClick: (Note) -> Unit,
+    private val onNoteLongClick: (Note) -> Unit
+) : AdapterDelegate {
 
     override fun isForViewType(items: List<NoteListItem>, position: Int) =
         items[position] is NoteListItem.NoteStack
@@ -18,7 +21,7 @@ class NoteStackDelegate : AdapterDelegate {
                 RecyclerView.LayoutParams.WRAP_CONTENT
             )
         }
-        return ViewHolder(stackView)
+        return ViewHolder(stackView, onNoteClick, onNoteLongClick)
     }
 
     override fun onBindViewHolder(
@@ -29,9 +32,13 @@ class NoteStackDelegate : AdapterDelegate {
         (holder as ViewHolder).bind((items[position] as NoteListItem.NoteStack).notes)
     }
 
-    class ViewHolder(private val stackView: NoteStackView) : RecyclerView.ViewHolder(stackView) {
+    class ViewHolder(
+        private val stackView: NoteStackView,
+        private val onNoteClick: (Note) -> Unit,
+        private val onNoteLongClick: (Note) -> Unit
+    ) : RecyclerView.ViewHolder(stackView) {
 
-        private val onNoteClick: (Note) -> Note = { note -> note.also { it.isRead = !it.isRead } }
+        private var boundNotes: List<Note> = emptyList()
 
         init {
             stackView.onExpandChangeListener = { expanded ->
@@ -40,8 +47,13 @@ class NoteStackDelegate : AdapterDelegate {
         }
 
         fun bind(notes: List<Note>) {
-            stackView.isExpanded = false
-            stackView.setNotes(notes, onNoteClick)
+            val isSameNotes = boundNotes.size == notes.size &&
+                boundNotes.zip(notes).all { (a, b) -> a === b }
+            if (!isSameNotes) {
+                stackView.isExpanded = false
+            }
+            boundNotes = notes
+            stackView.setNotes(notes, onNoteClick, onNoteLongClick)
         }
     }
 }
