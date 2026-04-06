@@ -3,38 +3,47 @@ package com.example.noteslist.presentation
 import androidx.lifecycle.ViewModel
 import com.example.noteslist.domain.Note
 import com.example.noteslist.domain.NoteRepositoryImpl
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 
 class NotesViewModel : ViewModel() {
 
-    private val _notes: MutableList<Note> = NoteRepositoryImpl.getNotes().toMutableList()
-    val notes: List<Note> get() = _notes
+    private val _notes = MutableStateFlow(NoteRepositoryImpl.getNotes())
+    val notes: StateFlow<List<Note>> = _notes
 
     fun addNote(title: String, text: String, isImportant: Boolean) {
-        _notes.add(
-            Note(
+        _notes.update { current ->
+            current + Note(
                 title = title,
                 text = text,
                 isRead = false,
                 createdTime = OffsetDateTime.now(ZoneOffset.ofHours(3)),
                 isImportant = isImportant
             )
-        )
+        }
     }
 
     fun updateNote(id: Long, title: String, text: String, isImportant: Boolean, isRead: Boolean) {
-        val index = _notes.indexOfFirst { it.id == id }
-        if (index < 0) return
-        _notes[index] = _notes[index].copy(
-            title = title,
-            text = text,
-            isImportant = isImportant,
-            isRead = isRead
-        )
+        _notes.update { current ->
+            current.map { note ->
+                if (note.id == id) note.copy(
+                    title = title,
+                    text = text,
+                    isImportant = isImportant,
+                    isRead = isRead
+                ) else note
+            }
+        }
     }
 
-    fun toggleIsRead(note: Note) {
-        note.isRead = !note.isRead
+    fun toggleIsRead(noteId: Long) {
+        _notes.update { current ->
+            current.map { note ->
+                if (note.id == noteId) note.copy(isRead = !note.isRead) else note
+            }
+        }
     }
 }

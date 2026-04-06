@@ -36,17 +36,6 @@ class NotesAdapter(
         items = newItems
         diff.dispatchUpdatesTo(this)
     }
-
-    fun notifyNoteChanged(note: Note) {
-        val position = items.indexOfFirst { item ->
-            when (item) {
-                is NoteListItem.ImportantNote -> item.note === note
-                is NoteListItem.NoteStack -> item.notes.any { it === note }
-                else -> false
-            }
-        }
-        if (position >= 0) notifyItemChanged(position)
-    }
 }
 
 private class NoteListDiffCallback(
@@ -64,9 +53,9 @@ private class NoteListDiffCallback(
             old is NoteListItem.DateSeparator && new is NoteListItem.DateSeparator ->
                 old.date == new.date
             old is NoteListItem.ImportantNote && new is NoteListItem.ImportantNote ->
-                old.note.createdTime == new.note.createdTime
+                old.note.id == new.note.id
             old is NoteListItem.NoteStack && new is NoteListItem.NoteStack ->
-                old.notes.firstOrNull()?.createdTime == new.notes.firstOrNull()?.createdTime
+                old.notes.map { it.id } == new.notes.map { it.id }
             else -> false
         }
     }

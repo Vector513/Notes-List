@@ -48,7 +48,7 @@ class NoteStackDelegate(
 
         fun bind(notes: List<Note>) {
             val isSameNotes = boundNotes.size == notes.size &&
-                boundNotes.zip(notes).all { (a, b) -> a === b }
+                boundNotes.zip(notes).all { (a, b) -> a.id == b.id }
             if (!isSameNotes) {
                 stackView.isExpanded = false
             }

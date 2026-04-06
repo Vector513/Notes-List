@@ -23,11 +23,11 @@ class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
         super.onViewCreated(view, savedInstanceState)
 
         adapter = NotesAdapter(
-            items = buildNoteListItems(viewModel.notes),
+            items = buildNoteListItems(viewModel.notes.value),
             onNoteClick = { note -> navigateToEditor(note) },
             onNoteLongClick = { note ->
-                viewModel.toggleIsRead(note)
-                adapter.notifyNoteChanged(note)
+                viewModel.toggleIsRead(note.id)
+                adapter.updateItems(buildNoteListItems(viewModel.notes.value))
             }
         )
 
@@ -54,7 +54,7 @@ class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
 
     override fun onResume() {
         super.onResume()
-        adapter.updateItems(buildNoteListItems(viewModel.notes))
+        adapter.updateItems(buildNoteListItems(viewModel.notes.value))
     }
 
     private fun navigateToEditor(note: Note) {

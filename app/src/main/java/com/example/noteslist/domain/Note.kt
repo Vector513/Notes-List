@@ -9,7 +9,7 @@ data class Note(
     val id: Long = System.nanoTime(),
     val title: String,
     val text: String,
-    var isRead: Boolean,
+    val isRead: Boolean,
     val createdTime: OffsetDateTime = OffsetDateTime.now(),
     val isImportant: Boolean
 ) : Parcelable
