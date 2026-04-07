@@ -14,6 +14,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.example.noteslist.R
 import com.example.noteslist.databinding.FragmentNotesListBinding
 import com.example.noteslist.domain.Note
+import com.example.noteslist.presentation.ScreenArgs
 import dev.androidbroadcast.vbpd.viewBinding
 import kotlinx.coroutines.launch
 
@@ -61,7 +62,7 @@ class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
     private fun navigateToEditor(note: Note) {
         findNavController().navigate(
             R.id.action_list_to_edit,
-            bundleOf("note" to note)
+            bundleOf(ScreenArgs.EDIT_SCREEN_ARG_NOTE to note)
         )
     }
 }

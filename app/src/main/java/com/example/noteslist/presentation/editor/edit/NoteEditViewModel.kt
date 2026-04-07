@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import com.example.noteslist.domain.Note
 import com.example.noteslist.domain.NoteRepositoryImpl
+import com.example.noteslist.presentation.ScreenArgs
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -24,7 +25,7 @@ class NoteEditViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
     private val dateFormatter =
         DateTimeFormatter.ofPattern("d MMMM yyyy, HH:mm", Locale.forLanguageTag("ru"))
 
-    private val note: Note = checkNotNull(savedStateHandle["note"])
+    private val note: Note = checkNotNull(savedStateHandle[ScreenArgs.EDIT_SCREEN_ARG_NOTE])
     private val noteId: Long = note.id
 
     private val _state = MutableStateFlow(
