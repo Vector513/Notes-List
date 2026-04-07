@@ -9,25 +9,19 @@
         android:name="com.example.noteslist.presentation.list.NotesListFragment"
         android:label="@string/app_name">
         <action
-            android:id="@+id/action_list_to_create"
-            app:destination="@id/noteCreateFragment" />
-        <action
-            android:id="@+id/action_list_to_edit"
-            app:destination="@id/noteEditFragment" />
+            android:id="@+id/action_list_to_editor"
+            app:destination="@id/noteEditorFragment" />
     </fragment>
 
     <fragment
-        android:id="@+id/noteCreateFragment"
-        android:name="com.example.noteslist.presentation.editor.create.NoteCreateFragment"
-        android:label="@string/editor_title_new_note" />
-
-    <fragment
-        android:id="@+id/noteEditFragment"
-        android:name="com.example.noteslist.presentation.editor.edit.NoteEditFragment"
-        android:label="@string/editor_title_edit_note">
+        android:id="@+id/noteEditorFragment"
+        android:name="com.example.noteslist.presentation.editor.NoteEditorFragment"
+        android:label="@string/app_name">
         <argument
             android:name="note"
-            app:argType="com.example.noteslist.domain.Note" />
+            app:argType="com.example.noteslist.domain.Note"
+            app:nullable="true"
+            android:defaultValue="@null" />
     </fragment>
 
 </navigation>

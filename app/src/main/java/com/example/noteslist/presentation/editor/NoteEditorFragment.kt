@@ -1,4 +1,4 @@
-package com.example.noteslist.presentation.editor.edit
+package com.example.noteslist.presentation.editor
 
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -15,9 +15,9 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
 
-class NoteEditFragment : Fragment() {
+class NoteEditorFragment : Fragment() {
 
-    private val editViewModel: NoteEditViewModel by viewModels()
+    private val viewModel: NoteEditorViewModel by viewModels()
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -25,20 +25,20 @@ class NoteEditFragment : Fragment() {
         savedInstanceState: Bundle?
     ): View = ComposeView(requireContext()).apply {
         setContent {
-            val state by editViewModel.state.collectAsState()
+            val state by viewModel.state.collectAsState()
 
             MaterialTheme(
                 colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()
             ) {
-                NoteEditScreen(
+                NoteEditorScreen(
                     state = state,
-                    onTitleChange = editViewModel::updateTitle,
-                    onTextChange = editViewModel::updateText,
-                    onImportantChange = editViewModel::toggleImportant,
-                    onIsReadChange = editViewModel::toggleIsRead,
+                    onTitleChange = viewModel::updateTitle,
+                    onTextChange = viewModel::updateText,
+                    onImportantChange = viewModel::toggleImportant,
+                    onIsReadChange = viewModel::toggleIsRead,
                     onSaveClick = {
-                        if (editViewModel.validate()) {
-                            editViewModel.saveNote()
+                        if (viewModel.validate()) {
+                            viewModel.saveNote()
                             findNavController().popBackStack()
                         }
                     }

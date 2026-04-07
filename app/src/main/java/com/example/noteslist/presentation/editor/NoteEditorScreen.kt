@@ -1,4 +1,4 @@
-package com.example.noteslist.presentation.editor.edit
+package com.example.noteslist.presentation.editor
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -28,14 +28,11 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.noteslist.R
-import com.example.noteslist.presentation.editor.EditorCardShape
-import com.example.noteslist.presentation.editor.NoteFormCard
-import com.example.noteslist.presentation.editor.SwitchRow
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NoteEditScreen(
-    state: NoteEditState,
+fun NoteEditorScreen(
+    state: NoteEditorState,
     onTitleChange: (String) -> Unit,
     onTextChange: (String) -> Unit,
     onImportantChange: (Boolean) -> Unit,
@@ -46,12 +43,20 @@ fun NoteEditScreen(
     val focusManager = LocalFocusManager.current
     val containerColor = MaterialTheme.colorScheme.secondaryContainer
     val contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+    val isEditMode = state.formattedDate != null
 
     Scaffold(
         modifier = modifier,
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.editor_title_edit_note)) },
+                title = {
+                    Text(
+                        stringResource(
+                            if (isEditMode) R.string.editor_title_edit_note
+                            else R.string.editor_title_new_note
+                        )
+                    )
+                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = containerColor,
                     titleContentColor = contentColor
@@ -93,28 +98,32 @@ fun NoteEditScreen(
                         containerColor = containerColor,
                         contentColor = contentColor
                     )
-                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-                    SwitchRow(
-                        label = stringResource(R.string.editor_is_read),
-                        checked = state.isRead,
-                        onCheckedChange = onIsReadChange,
-                        containerColor = containerColor,
-                        contentColor = contentColor
-                    )
+                    if (isEditMode) {
+                        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                        SwitchRow(
+                            label = stringResource(R.string.editor_is_read),
+                            checked = state.isRead,
+                            onCheckedChange = onIsReadChange,
+                            containerColor = containerColor,
+                            contentColor = contentColor
+                        )
+                    }
                 }
             }
 
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = EditorCardShape,
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-            ) {
-                Text(
-                    text = state.formattedDate,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
-                )
+            if (isEditMode) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = EditorCardShape,
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                ) {
+                    Text(
+                        text = state.formattedDate,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+                    )
+                }
             }
 
             Button(
@@ -129,7 +138,10 @@ fun NoteEditScreen(
                 )
             ) {
                 Text(
-                    text = stringResource(R.string.editor_save_button),
+                    text = stringResource(
+                        if (isEditMode) R.string.editor_save_button
+                        else R.string.editor_add_button
+                    ),
                     style = MaterialTheme.typography.titleMedium
                 )
             }

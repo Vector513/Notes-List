@@ -45,7 +45,7 @@ class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
         }
 
         binding.fab.setOnClickListener {
-            findNavController().navigate(R.id.action_list_to_create)
+            findNavController().navigate(R.id.action_list_to_editor)
         }
 
         binding.recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
@@ -61,7 +61,7 @@ class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
 
     private fun navigateToEditor(note: Note) {
         findNavController().navigate(
-            R.id.action_list_to_edit,
+            R.id.action_list_to_editor,
             bundleOf(ScreenArgs.EDIT_SCREEN_ARG_NOTE to note)
         )
     }

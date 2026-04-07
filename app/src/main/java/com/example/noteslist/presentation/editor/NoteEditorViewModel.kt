@@ -1,4 +1,4 @@
-package com.example.noteslist.presentation.editor.edit
+package com.example.noteslist.presentation.editor
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -11,33 +11,37 @@ import kotlinx.coroutines.flow.update
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-data class NoteEditState(
+data class NoteEditorState(
     val title: String = "",
     val text: String = "",
     val isImportant: Boolean = false,
     val isRead: Boolean = false,
     val titleError: Boolean = false,
-    val formattedDate: String = ""
+    val formattedDate: String? = null
 )
 
-class NoteEditViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
+class NoteEditorViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
 
     private val dateFormatter =
         DateTimeFormatter.ofPattern("d MMMM yyyy, HH:mm", Locale.forLanguageTag("ru"))
 
-    private val note: Note = checkNotNull(savedStateHandle[ScreenArgs.EDIT_SCREEN_ARG_NOTE])
-    private val noteId: Long = note.id
+    private val note: Note? = savedStateHandle[ScreenArgs.EDIT_SCREEN_ARG_NOTE]
+    private val noteId: Long? = note?.id
 
     private val _state = MutableStateFlow(
-        NoteEditState(
-            title = note.title,
-            text = note.text,
-            isImportant = note.isImportant,
-            isRead = note.isRead,
-            formattedDate = note.createdTime.format(dateFormatter)
-        )
+        if (note != null) {
+            NoteEditorState(
+                title = note.title,
+                text = note.text,
+                isImportant = note.isImportant,
+                isRead = note.isRead,
+                formattedDate = note.createdTime.format(dateFormatter)
+            )
+        } else {
+            NoteEditorState()
+        }
     )
-    val state: StateFlow<NoteEditState> = _state
+    val state: StateFlow<NoteEditorState> = _state
 
     fun updateTitle(title: String) {
         _state.update { it.copy(title = title, titleError = false) }
@@ -65,6 +69,10 @@ class NoteEditViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
 
     fun saveNote() {
         val s = _state.value
-        NoteRepositoryImpl.updateNote(noteId, s.title, s.text, s.isImportant, s.isRead)
+        if (noteId != null) {
+            NoteRepositoryImpl.updateNote(noteId, s.title, s.text, s.isImportant, s.isRead)
+        } else {
+            NoteRepositoryImpl.addNote(s.title, s.text, s.isImportant)
+        }
     }
 }
