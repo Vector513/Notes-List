@@ -9,14 +9,16 @@ import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.noteslist.R
+import com.example.noteslist.databinding.FragmentNotesListBinding
 import com.example.noteslist.domain.Note
 import com.example.noteslist.presentation.NotesViewModel
-import com.google.android.material.floatingactionbutton.FloatingActionButton
+import dev.androidbroadcast.vbpd.viewBinding
 import java.time.ZoneId
 
 class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
 
     private val viewModel: NotesViewModel by activityViewModels()
+    private val binding by viewBinding(FragmentNotesListBinding::bind)
     private lateinit var adapter: NotesAdapter
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -31,23 +33,21 @@ class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
             }
         )
 
-        val recyclerView = view.findViewById<RecyclerView>(R.id.recyclerView)
-        recyclerView.layoutManager = LinearLayoutManager(requireContext())
-        recyclerView.addItemDecoration(NoteListItemDecoration(requireContext()))
-        recyclerView.adapter = adapter
+        binding.recyclerView.layoutManager = LinearLayoutManager(requireContext())
+        binding.recyclerView.addItemDecoration(NoteListItemDecoration(requireContext()))
+        binding.recyclerView.adapter = adapter
 
-        val fab = view.findViewById<FloatingActionButton>(R.id.fab)
-        fab.setOnClickListener {
+        binding.fab.setOnClickListener {
             findNavController().navigate(R.id.action_list_to_create)
         }
 
-        recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+        binding.recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
-                if (dy != 0) fab.hide()
+                if (dy != 0) binding.fab.hide()
             }
 
             override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
-                if (newState == RecyclerView.SCROLL_STATE_IDLE) fab.show()
+                if (newState == RecyclerView.SCROLL_STATE_IDLE) binding.fab.show()
             }
         })
     }
