@@ -39,10 +39,19 @@ class NoteView @JvmOverloads constructor(
     defStyleRes: Int = 0
 ) : View(context, attrs, defStyleAttr, defStyleRes), DpProvider {
 
-    var note: Note? = null
+    private var _note: Note? = null
+    var note: Note?
+        get() = _note
         set(value) {
-            field = value
-            onNoteChanged()
+            val old = _note
+            _note = value
+            if (old != null && value != null && old.copy(isRead = value.isRead) == value) {
+                pathsDirty = true
+                applyStyle()
+                invalidate()
+            } else {
+                onNoteChanged()
+            }
         }
 
     var onNoteClickListener: ((Note) -> Unit)? = null

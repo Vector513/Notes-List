@@ -1,10 +1,9 @@
 package com.example.noteslist.presentation.list
 
-import com.example.noteslist.presentation.view.NoteStackView
-import com.example.noteslist.domain.Note
-
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
+import com.example.noteslist.domain.Note
+import com.example.noteslist.presentation.view.NoteStackView
 
 class NoteStackDelegate(
     private val onNoteClick: (Note) -> Unit,
@@ -32,13 +31,25 @@ class NoteStackDelegate(
         (holder as ViewHolder).bind((items[position] as NoteListItem.NoteStack).notes)
     }
 
+    override fun onBindViewHolder(
+        holder: RecyclerView.ViewHolder,
+        items: List<NoteListItem>,
+        position: Int,
+        payloads: List<NoteListPayload>
+    ) {
+        val viewHolder = holder as ViewHolder
+        payloads.forEach { payload ->
+            if (payload is NoteListPayload.NotesContentChanged) {
+                viewHolder.updateNotes(payload.notes)
+            }
+        }
+    }
+
     class ViewHolder(
         private val stackView: NoteStackView,
         private val onNoteClick: (Note) -> Unit,
         private val onNoteLongClick: (Note) -> Unit
     ) : RecyclerView.ViewHolder(stackView) {
-
-        private var boundNotes: List<Note> = emptyList()
 
         init {
             stackView.onExpandChangeListener = { expanded ->
@@ -47,12 +58,11 @@ class NoteStackDelegate(
         }
 
         fun bind(notes: List<Note>) {
-            val isSameNotes = boundNotes.size == notes.size &&
-                boundNotes.zip(notes).all { (a, b) -> a.id == b.id }
-            if (!isSameNotes) {
-                stackView.isExpanded = false
-            }
-            boundNotes = notes
+            stackView.isExpanded = false
+            stackView.setNotes(notes, onNoteClick, onNoteLongClick)
+        }
+
+        fun updateNotes(notes: List<Note>) {
             stackView.setNotes(notes, onNoteClick, onNoteLongClick)
         }
     }

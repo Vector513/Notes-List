@@ -2,14 +2,14 @@ package com.example.noteslist.presentation.list
 
 import android.view.ViewGroup
 import androidx.recyclerview.widget.DiffUtil
+import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.example.noteslist.domain.Note
 
 class NotesAdapter(
-    private var items: List<NoteListItem>,
     onNoteClick: (Note) -> Unit,
     onNoteLongClick: (Note) -> Unit
-) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+) : ListAdapter<NoteListItem, RecyclerView.ViewHolder>(DiffCallback) {
 
     private val delegates: List<AdapterDelegate> = listOf(
         ImportantNoteDelegate(onNoteClick, onNoteLongClick),
@@ -21,45 +21,54 @@ class NotesAdapter(
         delegates.associateBy { it.javaClass.name.hashCode() }
 
     override fun getItemViewType(position: Int): Int =
-        delegates.first { it.isForViewType(items, position) }.javaClass.name.hashCode()
+        delegates.first { it.isForViewType(currentList, position) }.javaClass.name.hashCode()
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder =
         viewTypes.getValue(viewType).onCreateViewHolder(parent)
 
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) =
-        viewTypes.getValue(holder.itemViewType).onBindViewHolder(holder, items, position)
+        viewTypes.getValue(holder.itemViewType).onBindViewHolder(holder, currentList, position)
 
-    override fun getItemCount() = items.size
-
-    fun updateItems(newItems: List<NoteListItem>) {
-        val diff = DiffUtil.calculateDiff(NoteListDiffCallback(items, newItems))
-        items = newItems
-        diff.dispatchUpdatesTo(this)
+    override fun onBindViewHolder(
+        holder: RecyclerView.ViewHolder,
+        position: Int,
+        payloads: MutableList<Any>
+    ) {
+        val notePayloads = payloads.filterIsInstance<NoteListPayload>()
+        if (notePayloads.isEmpty()) {
+            onBindViewHolder(holder, position)
+        } else {
+            viewTypes.getValue(holder.itemViewType)
+                .onBindViewHolder(holder, currentList, position, notePayloads)
+        }
     }
 }
 
-private class NoteListDiffCallback(
-    private val oldList: List<NoteListItem>,
-    private val newList: List<NoteListItem>
-) : DiffUtil.Callback() {
+private object DiffCallback : DiffUtil.ItemCallback<NoteListItem>() {
 
-    override fun getOldListSize() = oldList.size
-    override fun getNewListSize() = newList.size
-
-    override fun areItemsTheSame(oldPos: Int, newPos: Int): Boolean {
-        val old = oldList[oldPos]
-        val new = newList[newPos]
-        return when {
-            old is NoteListItem.DateSeparator && new is NoteListItem.DateSeparator ->
-                old.date == new.date
-            old is NoteListItem.ImportantNote && new is NoteListItem.ImportantNote ->
-                old.note.id == new.note.id
-            old is NoteListItem.NoteStack && new is NoteListItem.NoteStack ->
-                old.notes.map { it.id } == new.notes.map { it.id }
+    override fun areItemsTheSame(oldItem: NoteListItem, newItem: NoteListItem): Boolean =
+        when {
+            oldItem is NoteListItem.DateSeparator && newItem is NoteListItem.DateSeparator ->
+                oldItem.date == newItem.date
+            oldItem is NoteListItem.ImportantNote && newItem is NoteListItem.ImportantNote ->
+                oldItem.note.id == newItem.note.id
+            oldItem is NoteListItem.NoteStack && newItem is NoteListItem.NoteStack ->
+                oldItem.notes.size == newItem.notes.size &&
+                        oldItem.notes.zip(newItem.notes).all { (o, n) -> o.id == n.id }
             else -> false
         }
-    }
 
-    override fun areContentsTheSame(oldPos: Int, newPos: Int) =
-        oldList[oldPos] == newList[newPos]
+    override fun areContentsTheSame(oldItem: NoteListItem, newItem: NoteListItem): Boolean =
+        oldItem == newItem
+
+    override fun getChangePayload(oldItem: NoteListItem, newItem: NoteListItem): Any? =
+        when {
+            oldItem is NoteListItem.ImportantNote && newItem is NoteListItem.ImportantNote -> {
+                val onlyIsReadChanged = oldItem.note.copy(isRead = newItem.note.isRead) == newItem.note
+                if (onlyIsReadChanged) NoteListPayload.IsReadChanged(newItem.note.isRead) else null
+            }
+            oldItem is NoteListItem.NoteStack && newItem is NoteListItem.NoteStack ->
+                NoteListPayload.NotesContentChanged(newItem.notes)
+            else -> null
+        }
 }

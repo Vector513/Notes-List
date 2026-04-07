@@ -1,10 +1,9 @@
 package com.example.noteslist.presentation.list
 
-import com.example.noteslist.presentation.view.NoteView
-import com.example.noteslist.domain.Note
-
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
+import com.example.noteslist.domain.Note
+import com.example.noteslist.presentation.view.NoteView
 
 class ImportantNoteDelegate(
     private val onNoteClick: (Note) -> Unit,
@@ -30,6 +29,20 @@ class ImportantNoteDelegate(
         position: Int
     ) {
         (holder as ViewHolder).bind((items[position] as NoteListItem.ImportantNote).note)
+    }
+
+    override fun onBindViewHolder(
+        holder: RecyclerView.ViewHolder,
+        items: List<NoteListItem>,
+        position: Int,
+        payloads: List<NoteListPayload>
+    ) {
+        val viewHolder = holder as ViewHolder
+        payloads.forEach { payload ->
+            if (payload is NoteListPayload.IsReadChanged) {
+                viewHolder.bind((items[position] as NoteListItem.ImportantNote).note)
+            }
+        }
     }
 
     class ViewHolder(

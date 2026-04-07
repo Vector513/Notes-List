@@ -27,7 +27,6 @@ class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
         super.onViewCreated(view, savedInstanceState)
 
         adapter = NotesAdapter(
-            items = emptyList(),
             onNoteClick = { note -> navigateToEditor(note) },
             onNoteLongClick = { note -> viewModel.toggleIsRead(note.id) }
         )
@@ -39,7 +38,7 @@ class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.notes.collect { items ->
-                    adapter.updateItems(items)
+                    adapter.submitList(items)
                 }
             }
         }
