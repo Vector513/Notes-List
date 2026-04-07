@@ -1,6 +1,7 @@
 package com.example.noteslist.presentation.editor.create
 
 import androidx.lifecycle.ViewModel
+import com.example.noteslist.domain.NoteRepositoryImpl
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -35,5 +36,10 @@ class NoteCreateViewModel : ViewModel() {
             return false
         }
         return true
+    }
+
+    fun saveNote() {
+        val s = _state.value
+        NoteRepositoryImpl.addNote(s.title, s.text, s.isImportant)
     }
 }

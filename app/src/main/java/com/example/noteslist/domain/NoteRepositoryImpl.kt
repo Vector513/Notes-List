@@ -2,12 +2,52 @@ package com.example.noteslist.domain
 
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 
 object NoteRepositoryImpl : NoteRepository {
 
     private val msk = ZoneOffset.ofHours(3)
 
-    override fun getNotes(): List<Note> {
+    private val _notes = MutableStateFlow(getInitialNotes())
+
+    override fun getNotes(): Flow<List<Note>> = _notes
+
+    override fun addNote(title: String, text: String, isImportant: Boolean) {
+        _notes.update { current ->
+            current + Note(
+                title = title,
+                text = text,
+                isRead = false,
+                createdTime = OffsetDateTime.now(msk),
+                isImportant = isImportant
+            )
+        }
+    }
+
+    override fun updateNote(id: Long, title: String, text: String, isImportant: Boolean, isRead: Boolean) {
+        _notes.update { current ->
+            current.map { note ->
+                if (note.id == id) note.copy(
+                    title = title,
+                    text = text,
+                    isImportant = isImportant,
+                    isRead = isRead
+                ) else note
+            }
+        }
+    }
+
+    override fun toggleIsRead(noteId: Long) {
+        _notes.update { current ->
+            current.map { note ->
+                if (note.id == noteId) note.copy(isRead = !note.isRead) else note
+            }
+        }
+    }
+
+    private fun getInitialNotes(): List<Note> {
         val today = OffsetDateTime.now(msk)
         val yesterday = today.minusDays(1)
         return listOf(

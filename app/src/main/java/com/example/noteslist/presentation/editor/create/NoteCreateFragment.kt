@@ -12,14 +12,11 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.fragment.app.Fragment
-import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
-import com.example.noteslist.presentation.NotesViewModel
 
 class NoteCreateFragment : Fragment() {
 
-    private val notesViewModel: NotesViewModel by activityViewModels()
     private val createViewModel: NoteCreateViewModel by viewModels()
 
     override fun onCreateView(
@@ -40,7 +37,7 @@ class NoteCreateFragment : Fragment() {
                     onImportantChange = createViewModel::toggleImportant,
                     onAddClick = {
                         if (createViewModel.validate()) {
-                            notesViewModel.addNote(state.title, state.text, state.isImportant)
+                            createViewModel.saveNote()
                             findNavController().popBackStack()
                         }
                     }

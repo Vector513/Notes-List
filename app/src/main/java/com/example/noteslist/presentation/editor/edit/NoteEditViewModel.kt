@@ -1,7 +1,9 @@
 package com.example.noteslist.presentation.editor.edit
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import com.example.noteslist.domain.Note
+import com.example.noteslist.domain.NoteRepositoryImpl
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -17,23 +19,24 @@ data class NoteEditState(
     val formattedDate: String = ""
 )
 
-class NoteEditViewModel : ViewModel() {
-
-    private val _state = MutableStateFlow(NoteEditState())
-    val state: StateFlow<NoteEditState> = _state
+class NoteEditViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
 
     private val dateFormatter =
         DateTimeFormatter.ofPattern("d MMMM yyyy, HH:mm", Locale.forLanguageTag("ru"))
 
-    fun initFromNote(note: Note) {
-        _state.value = NoteEditState(
+    private val note: Note = checkNotNull(savedStateHandle["note"])
+    private val noteId: Long = note.id
+
+    private val _state = MutableStateFlow(
+        NoteEditState(
             title = note.title,
             text = note.text,
             isImportant = note.isImportant,
             isRead = note.isRead,
             formattedDate = note.createdTime.format(dateFormatter)
         )
-    }
+    )
+    val state: StateFlow<NoteEditState> = _state
 
     fun updateTitle(title: String) {
         _state.update { it.copy(title = title, titleError = false) }
@@ -57,5 +60,10 @@ class NoteEditViewModel : ViewModel() {
             return false
         }
         return true
+    }
+
+    fun saveNote() {
+        val s = _state.value
+        NoteRepositoryImpl.updateNote(noteId, s.title, s.text, s.isImportant, s.isRead)
     }
 }
