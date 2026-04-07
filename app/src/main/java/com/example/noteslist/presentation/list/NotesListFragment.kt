@@ -50,11 +50,8 @@ class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
 
         binding.recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
-                if (dy != 0) binding.fab.hide()
-            }
-
-            override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
-                if (newState == RecyclerView.SCROLL_STATE_IDLE) binding.fab.show()
+                if (dy > 0) binding.fab.hide()
+                else if (dy < 0) binding.fab.show()
             }
         })
     }
