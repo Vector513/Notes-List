@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -19,6 +20,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -38,6 +40,10 @@ fun NoteEditorScreen(
     onImportantChange: (Boolean) -> Unit,
     onIsReadChange: (Boolean) -> Unit,
     onSaveClick: () -> Unit,
+    onDiscardConfirm: () -> Unit,
+    onDiscardDismiss: () -> Unit,
+    onExitConfirm: () -> Unit,
+    onExitDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val focusManager = LocalFocusManager.current
@@ -146,5 +152,41 @@ fun NoteEditorScreen(
                 )
             }
         }
+    }
+
+    if (state.showDiscardDialog) {
+        AlertDialog(
+            onDismissRequest = onDiscardDismiss,
+            title = { Text(stringResource(R.string.dialog_discard_title)) },
+            text = { Text(stringResource(R.string.dialog_discard_message)) },
+            confirmButton = {
+                TextButton(onClick = onDiscardConfirm) {
+                    Text(stringResource(R.string.dialog_discard_positive))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onDiscardDismiss) {
+                    Text(stringResource(R.string.dialog_discard_negative))
+                }
+            }
+        )
+    }
+
+    if (state.showExitDialog) {
+        AlertDialog(
+            onDismissRequest = onExitDismiss,
+            title = { Text(stringResource(R.string.dialog_exit_title)) },
+            text = { Text(stringResource(R.string.dialog_exit_message)) },
+            confirmButton = {
+                TextButton(onClick = onExitConfirm) {
+                    Text(stringResource(R.string.dialog_exit_positive))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onExitDismiss) {
+                    Text(stringResource(R.string.dialog_exit_negative))
+                }
+            }
+        )
     }
 }
