@@ -1,8 +1,5 @@
 package com.example.noteslist.presentation.view
 
-import com.example.noteslist.R
-import com.example.noteslist.domain.Note
-
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.drawable.GradientDrawable
@@ -12,10 +9,15 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.ViewGroup
+import android.view.animation.Interpolator
+import android.view.animation.PathInterpolator
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.content.withStyledAttributes
+import androidx.core.view.doOnLayout
 import androidx.core.view.isGone
+import com.example.noteslist.R
+import com.example.noteslist.domain.Note
 
 class NoteStackView @JvmOverloads constructor(
     context: Context,
@@ -26,12 +28,30 @@ class NoteStackView @JvmOverloads constructor(
     private var stackSpacing: Float = 20.dp
     private var stackMaxVisible: Int = 3
 
+    private val animBaseDuration = 200L
+    private val animStepDuration = 40L
+    private val animMaxDuration = 800L
+    private val animStaggerDelay = 20L
+    private val animCollapseButtonDelay = 100L
+    private val animCollapseButtonDuration = 200L
+    private val animCollapseButtonScaleFrom = 0.7f
+
+    private val collapseButtonCornerRadius = 12.dp
+    private val collapseButtonHorizontalPadding = 16.dp.toInt()
+    private val collapseButtonVerticalPadding = 14.dp.toInt()
+    private val collapseButtonTextSizeSp = 16f
+
     var isExpanded: Boolean = false
         set(value) {
             if (field != value) {
                 field = value
-                updateChildVisibility()
-                requestLayout()
+                if (value) {
+                    startExpandAnimation()
+                } else {
+                    cancelExpandAnimation()
+                    updateChildVisibility()
+                    requestLayout()
+                }
             }
         }
 
@@ -41,6 +61,8 @@ class NoteStackView @JvmOverloads constructor(
 
     private val noteCount: Int
         get() = childCount - 1
+
+    private val expandInterpolator: Interpolator = PathInterpolator(0.4f, 0.1f, 0.2f, 1.0f)
 
     init {
         isChildrenDrawingOrderEnabled = true
@@ -62,6 +84,8 @@ class NoteStackView @JvmOverloads constructor(
         onNoteClickListener: ((Note) -> Unit)? = null,
         onNoteLongClickListener: ((Note) -> Unit)? = null
     ) {
+        cancelExpandAnimation()
+
         while (noteCount > notes.size) {
             removeViewAt(noteCount - 1)
         }
@@ -83,10 +107,75 @@ class NoteStackView @JvmOverloads constructor(
         requestLayout()
     }
 
+    private fun startExpandAnimation() {
+        val n = noteCount
+        if (n == 0) return
+
+        for (i in 0 until n) {
+            getChildAt(i).visibility = VISIBLE
+        }
+        collapseButton.visibility = VISIBLE
+        collapseButton.alpha = 0f
+        collapseButton.scaleX = animCollapseButtonScaleFrom
+        collapseButton.scaleY = animCollapseButtonScaleFrom
+
+        requestLayout()
+
+        doOnLayout {
+            val cardDuration = minOf(animMaxDuration, animBaseDuration + n * animStepDuration)
+            val staggerDelay = animStaggerDelay
+
+            val visibleCount = minOf(stackMaxVisible, n)
+            val frontCardBottom = paddingTop +
+                    ((visibleCount - 1) * stackSpacing).toInt() +
+                    getChildAt(0).measuredHeight
+
+            for (i in 0 until n) {
+                val child = getChildAt(i)
+                val initialTop = if (i < visibleCount) {
+                    val stackIndex = visibleCount - 1 - i
+                    paddingTop + (stackIndex * stackSpacing).toInt()
+                } else {
+                    frontCardBottom
+                }
+                child.translationY = (initialTop - child.top).toFloat()
+            }
+
+            for (i in 0 until n) {
+                getChildAt(i).animate()
+                    .translationY(0f)
+                    .setStartDelay((n - 1 - i) * staggerDelay)
+                    .setDuration(cardDuration)
+                    .setInterpolator(expandInterpolator)
+                    .start()
+            }
+
+            val buttonDelay = (n - 1) * staggerDelay + cardDuration + animCollapseButtonDelay
+            collapseButton.animate()
+                .alpha(1f).scaleX(1f).scaleY(1f)
+                .setStartDelay(buttonDelay)
+                .setDuration(animCollapseButtonDuration)
+                .setInterpolator(expandInterpolator)
+                .start()
+        }
+    }
+
+    private fun cancelExpandAnimation() {
+        for (i in 0 until noteCount) {
+            val child = getChildAt(i)
+            child.animate().cancel()
+            child.translationY = 0f
+        }
+        collapseButton.animate().cancel()
+        collapseButton.alpha = 1f
+        collapseButton.scaleX = 1f
+        collapseButton.scaleY = 1f
+    }
+
     private fun createCollapseButton(): TextView {
-        val cornerRadius = 12.dp
-        val hPadding = 16.dp.toInt()
-        val vPadding = 14.dp.toInt()
+        val cornerRadius = collapseButtonCornerRadius
+        val hPadding = collapseButtonHorizontalPadding
+        val vPadding = collapseButtonVerticalPadding
         val bg = GradientDrawable().apply {
             setColor(ContextCompat.getColor(context, R.color.collapse_button_bg))
             this.cornerRadius = cornerRadius
@@ -103,7 +192,7 @@ class NoteStackView @JvmOverloads constructor(
         return TextView(context).apply {
             text = context.getString(R.string.collapse)
             gravity = Gravity.CENTER
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, collapseButtonTextSizeSp)
             setTextColor(ContextCompat.getColor(context, R.color.collapse_button_text))
             background = ripple
             setPadding(hPadding, vPadding, hPadding, vPadding)
@@ -191,12 +280,13 @@ class NoteStackView @JvmOverloads constructor(
             val left = paddingLeft
             val right = measuredWidth - paddingRight
             var currentTop = paddingTop
-            for (i in 0 until childCount) {
+            for (i in 0 until noteCount) {
                 val child = getChildAt(i)
                 if (child.isGone) continue
                 child.layout(left, currentTop, right, currentTop + child.measuredHeight)
                 currentTop += child.measuredHeight
             }
+            collapseButton.layout(left, currentTop, right, currentTop + collapseButton.measuredHeight)
         } else {
             val left = paddingLeft
             val visibleCount = minOf(stackMaxVisible, noteCount)
