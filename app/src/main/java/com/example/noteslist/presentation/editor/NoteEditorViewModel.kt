@@ -16,8 +16,7 @@ data class NoteEditorState(
     val isRead: Boolean = false,
     val titleError: Boolean = false,
     val formattedDate: String? = null,
-    val showDiscardDialog: Boolean = false,
-    val showExitDialog: Boolean = false
+    val showDiscardDialog: Boolean = false
 )
 
 class NoteEditorViewModel : ViewModel() {
@@ -33,6 +32,8 @@ class NoteEditorViewModel : ViewModel() {
     private val _state = MutableStateFlow(NoteEditorState())
     val state: StateFlow<NoteEditorState> = _state
 
+    val shouldHandleOnBackPressed = MutableStateFlow(false)
+
     fun loadNote(note: Note, eventId: Long) {
         if (eventId == lastEventId) return
         lastEventId = eventId
@@ -45,6 +46,7 @@ class NoteEditorViewModel : ViewModel() {
             formattedDate = note.createdTime.format(dateFormatter)
         )
         _state.value = initialState
+        checkIsDirty()
     }
 
     fun openNewNote(eventId: Long) {
@@ -55,23 +57,27 @@ class NoteEditorViewModel : ViewModel() {
 
     fun updateTitle(title: String) {
         _state.update { it.copy(title = title, titleError = false) }
+        checkIsDirty()
     }
 
     fun updateText(text: String) {
         _state.update { it.copy(text = text) }
+        checkIsDirty()
     }
 
     fun toggleImportant(isImportant: Boolean) {
         _state.update { it.copy(isImportant = isImportant) }
+        checkIsDirty()
     }
 
     fun toggleIsRead(isRead: Boolean) {
         _state.update { it.copy(isRead = isRead) }
+        checkIsDirty()
     }
 
-    fun isDirty(): Boolean {
+    private fun checkIsDirty() {
         val s = _state.value
-        return if (noteId != null) {
+        shouldHandleOnBackPressed.value = if (noteId != null) {
             s.title != initialState.title ||
                     s.text != initialState.text ||
                     s.isImportant != initialState.isImportant ||
@@ -99,32 +105,19 @@ class NoteEditorViewModel : ViewModel() {
         }
     }
 
-    fun onBackPressed(isDualPane: Boolean): Boolean {
-        return when {
-            isDirty() -> {
-                _state.update { it.copy(showDiscardDialog = true) }
-                true
-            }
-            isDualPane && noteId == null -> {
-                _state.update { it.copy(showExitDialog = true) }
-                true
-            }
-            else -> false
-        }
+    fun showDiscardDialog() {
+        _state.update { it.copy(showDiscardDialog = true) }
     }
 
     fun dismissDiscardDialog() {
         _state.update { it.copy(showDiscardDialog = false) }
     }
 
-    fun dismissExitDialog() {
-        _state.update { it.copy(showExitDialog = false) }
-    }
-
     fun resetState() {
         currentNote = null
         initialState = NoteEditorState()
         _state.value = NoteEditorState()
+        shouldHandleOnBackPressed.value = false
     }
 
 }

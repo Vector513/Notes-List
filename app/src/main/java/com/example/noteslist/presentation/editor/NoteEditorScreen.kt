@@ -42,8 +42,6 @@ fun NoteEditorScreen(
     onSaveClick: () -> Unit,
     onDiscardConfirm: () -> Unit,
     onDiscardDismiss: () -> Unit,
-    onExitConfirm: () -> Unit,
-    onExitDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val focusManager = LocalFocusManager.current
@@ -172,21 +170,4 @@ fun NoteEditorScreen(
         )
     }
 
-    if (state.showExitDialog) {
-        AlertDialog(
-            onDismissRequest = onExitDismiss,
-            title = { Text(stringResource(R.string.dialog_exit_title)) },
-            text = { Text(stringResource(R.string.dialog_exit_message)) },
-            confirmButton = {
-                TextButton(onClick = onExitConfirm) {
-                    Text(stringResource(R.string.dialog_exit_positive))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = onExitDismiss) {
-                    Text(stringResource(R.string.dialog_exit_negative))
-                }
-            }
-        )
-    }
 }

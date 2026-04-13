@@ -31,8 +31,27 @@ class NoteEditorFragment : Fragment() {
     private val isDualPane: Boolean
         get() = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
+    private val onBackPressedCallback = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() {
+            viewModel.showDiscardDialog()
+        }
+    }
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+
+        requireActivity().onBackPressedDispatcher.addCallback(
+            viewLifecycleOwner,
+            onBackPressedCallback
+        )
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.shouldHandleOnBackPressed.collect { isEnabled ->
+                    onBackPressedCallback.isEnabled = isEnabled
+                }
+            }
+        }
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -44,22 +63,6 @@ class NoteEditorFragment : Fragment() {
                 }
             }
         }
-
-        requireActivity().onBackPressedDispatcher.addCallback(
-            viewLifecycleOwner,
-            object : OnBackPressedCallback(true) {
-                override fun handleOnBackPressed() {
-                    val handled = viewModel.onBackPressed(isDualPane)
-                    if (!handled) {
-                        if (isDualPane) {
-                            viewModel.resetState()
-                        } else {
-                            findNavController().popBackStack()
-                        }
-                    }
-                }
-            }
-        )
     }
 
     override fun onCreateView(
@@ -94,9 +97,7 @@ class NoteEditorFragment : Fragment() {
                             findNavController().popBackStack()
                         }
                     },
-                    onDiscardDismiss = viewModel::dismissDiscardDialog,
-                    onExitConfirm = { requireActivity().finish() },
-                    onExitDismiss = viewModel::dismissExitDialog
+                    onDiscardDismiss = viewModel::dismissDiscardDialog
                 )
             }
         }
