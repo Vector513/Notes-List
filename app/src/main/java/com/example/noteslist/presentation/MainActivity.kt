@@ -5,9 +5,9 @@ import android.os.Bundle
 import androidx.activity.addCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.navigation.NavOptions
 import androidx.navigation.fragment.NavHostFragment
 import com.example.noteslist.R
-import com.example.noteslist.presentation.editor.NoteEditorFragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
 class MainActivity : AppCompatActivity() {
@@ -30,42 +30,34 @@ class MainActivity : AppCompatActivity() {
 
         setContentView(R.layout.activity_main)
 
-        if (isDualPane) {
-            onDualPaneCreated(savedInstanceState)
-        } else if (savedInstanceState != null) {
-            supportFragmentManager.findFragmentById(R.id.editor_nav_host)?.let {
-                supportFragmentManager.beginTransaction().remove(it).commitNow()
-            }
-        }
-    }
+        val navHostFragment =
+            supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as NavHostFragment
+        val navController = navHostFragment.navController
+        val targetId = if (isDualPane) R.id.dualPaneFragment else R.id.notesListFragment
 
-    private fun onDualPaneCreated(savedInstanceState: Bundle?) {
+        val navGraph = navController.navInflater.inflate(R.navigation.nav_graph)
+        navGraph.setStartDestination(targetId)
+        navController.setGraph(navGraph, null)
+
         if (savedInstanceState != null) {
-            val navHostFragment = supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as? NavHostFragment
-            val transferBundle = navHostFragment
-                ?.childFragmentManager
-                ?.primaryNavigationFragment
-                ?.takeIf { it is NoteEditorFragment }
-                ?.let { (it as NoteEditorFragment).createTransferBundle() }
-
-            navHostFragment?.navController?.popBackStack(R.id.notesListFragment, false)
-
-            val editorFragment = NoteEditorFragment().apply {
-                if (transferBundle != null) arguments = transferBundle
+            val savedOrientation = savedInstanceState.getInt(KEY_ORIENTATION, -1)
+            if (savedOrientation != resources.configuration.orientation) {
+                navController.navigate(
+                    targetId, null,
+                    NavOptions.Builder()
+                        .setPopUpTo(navController.graph.id, true)
+                        .build()
+                )
             }
-            supportFragmentManager.beginTransaction()
-                .replace(R.id.editor_nav_host, editorFragment)
-                .commitNow()
-        } else if (supportFragmentManager.findFragmentById(R.id.editor_nav_host) == null) {
-            supportFragmentManager.beginTransaction()
-                .replace(R.id.editor_nav_host, NoteEditorFragment())
-                .commitNow()
         }
     }
 
-    fun showEditorFragment(fragment: NoteEditorFragment) {
-        supportFragmentManager.beginTransaction()
-            .replace(R.id.editor_nav_host, fragment)
-            .commit()
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(KEY_ORIENTATION, resources.configuration.orientation)
+    }
+
+    companion object {
+        private const val KEY_ORIENTATION = "orientation"
     }
 }

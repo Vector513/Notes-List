@@ -3,8 +3,8 @@ package com.example.noteslist.presentation.list
 import android.content.res.Configuration
 import android.os.Bundle
 import android.view.View
-import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -15,15 +15,14 @@ import androidx.recyclerview.widget.RecyclerView
 import com.example.noteslist.R
 import com.example.noteslist.databinding.FragmentNotesListBinding
 import com.example.noteslist.domain.Note
-import com.example.noteslist.presentation.MainActivity
-import com.example.noteslist.presentation.ScreenArgs
-import com.example.noteslist.presentation.editor.NoteEditorFragment
+import com.example.noteslist.presentation.SharedNotesViewModel
 import dev.androidbroadcast.vbpd.viewBinding
 import kotlinx.coroutines.launch
 
 class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
 
     private val viewModel: NotesListViewModel by viewModels()
+    private val sharedNotesViewModel: SharedNotesViewModel by activityViewModels()
     private val binding by viewBinding(FragmentNotesListBinding::bind)
     private lateinit var adapter: NotesAdapter
 
@@ -61,24 +60,12 @@ class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
     }
 
     private fun navigateToCreate() {
-        if (isDualPane) {
-            (requireActivity() as MainActivity).showEditorFragment(NoteEditorFragment())
-        } else {
-            findNavController().navigate(R.id.action_list_to_editor)
-        }
+        sharedNotesViewModel.createNote()
+        if (!isDualPane) findNavController().navigate(R.id.action_list_to_editor)
     }
 
     private fun navigateToEditor(note: Note) {
-        if (isDualPane) {
-            val fragment = NoteEditorFragment().apply {
-                arguments = bundleOf(ScreenArgs.EDITOR_ARG_NOTE to note)
-            }
-            (requireActivity() as MainActivity).showEditorFragment(fragment)
-        } else {
-            findNavController().navigate(
-                R.id.action_list_to_editor,
-                bundleOf(ScreenArgs.EDITOR_ARG_NOTE to note)
-            )
-        }
+        sharedNotesViewModel.openNote(note)
+        if (!isDualPane) findNavController().navigate(R.id.action_list_to_editor)
     }
 }

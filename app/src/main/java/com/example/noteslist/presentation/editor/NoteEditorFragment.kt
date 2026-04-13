@@ -14,21 +14,37 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.fragment.app.Fragment
-import androidx.fragment.app.viewModels
+import androidx.fragment.app.activityViewModels
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
-import com.example.noteslist.presentation.MainActivity
+import com.example.noteslist.presentation.NoteEditorEvent
+import com.example.noteslist.presentation.SharedNotesViewModel
+import kotlinx.coroutines.launch
 
 class NoteEditorFragment : Fragment() {
 
-    private val viewModel: NoteEditorViewModel by viewModels()
-
-    fun createTransferBundle() = viewModel.createTransferBundle()
+    private val viewModel: NoteEditorViewModel by activityViewModels()
+    private val sharedNotesViewModel: SharedNotesViewModel by activityViewModels()
 
     private val isDualPane: Boolean
         get() = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                sharedNotesViewModel.editorEvents.collect { event ->
+                    when (event) {
+                        is NoteEditorEvent.OpenNote -> viewModel.loadNote(event.note, event.id)
+                        is NoteEditorEvent.CreateNote -> viewModel.openNewNote(event.id)
+                    }
+                }
+            }
+        }
+
         requireActivity().onBackPressedDispatcher.addCallback(
             viewLifecycleOwner,
             object : OnBackPressedCallback(true) {
@@ -36,8 +52,7 @@ class NoteEditorFragment : Fragment() {
                     val handled = viewModel.onBackPressed(isDualPane)
                     if (!handled) {
                         if (isDualPane) {
-                            (requireActivity() as MainActivity)
-                                .showEditorFragment(NoteEditorFragment())
+                            viewModel.resetState()
                         } else {
                             findNavController().popBackStack()
                         }
@@ -74,8 +89,7 @@ class NoteEditorFragment : Fragment() {
                     onDiscardConfirm = {
                         viewModel.dismissDiscardDialog()
                         if (isDualPane) {
-                            (requireActivity() as MainActivity)
-                                .showEditorFragment(NoteEditorFragment())
+                            viewModel.resetState()
                         } else {
                             findNavController().popBackStack()
                         }
