@@ -6,20 +6,16 @@ import com.example.noteslist.domain.Note
 import com.example.noteslist.domain.NoteRepositoryImpl
 import java.time.LocalDate
 import java.time.ZoneId
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 
 class NotesListViewModel : ViewModel() {
 
-    private val expandedDates = MutableStateFlow<Set<LocalDate>>(emptySet())
-
     val notes: StateFlow<List<NoteListItem>> = combine(
         NoteRepositoryImpl.getNotes(),
-        expandedDates
+        ExpandedStacksStore.expandedDates
     ) { notes, expanded ->
         buildNoteListItems(notes, expanded)
     }.stateIn(
@@ -33,7 +29,7 @@ class NotesListViewModel : ViewModel() {
     }
 
     fun setStackExpanded(date: LocalDate, expanded: Boolean) {
-        expandedDates.update { if (expanded) it + date else it - date }
+        ExpandedStacksStore.setExpanded(date, expanded)
     }
 
     private fun buildNoteListItems(notes: List<Note>, expandedDates: Set<LocalDate>): List<NoteListItem> {

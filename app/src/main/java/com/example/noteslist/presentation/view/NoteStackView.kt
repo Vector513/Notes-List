@@ -25,23 +25,8 @@ class NoteStackView @JvmOverloads constructor(
     defStyleAttr: Int = 0
 ) : ViewGroup(context, attrs, defStyleAttr), DpProvider {
 
-    private var stackSpacing: Float = 20.dp
-    private var stackMaxVisible: Int = 3
-
-    private val animSlowdown = 1L
-
-    private val animBaseDuration = 200L * animSlowdown
-    private val animStepDuration = 40L * animSlowdown
-    private val animMaxDuration = 800L * animSlowdown
-    private val animStaggerDelay = 20L * animSlowdown
-    private val animCollapseButtonDelay = 100L * animSlowdown
-    private val animCollapseButtonDuration = 200L * animSlowdown
-    private val animCollapseButtonScaleFrom = 0.7f
-
-    private val collapseButtonCornerRadius = 12.dp
-    private val collapseButtonHorizontalPadding = 16.dp.toInt()
-    private val collapseButtonVerticalPadding = 14.dp.toInt()
-    private val collapseButtonTextSizeSp = 16f
+    private var stackSpacing: Float = DEFAULT_STACK_SPACING_DP.dp
+    private var stackMaxVisible: Int = DEFAULT_STACK_MAX_VISIBLE
 
     private var skipAnimation = false
 
@@ -123,13 +108,13 @@ class NoteStackView @JvmOverloads constructor(
         }
         collapseButton.visibility = VISIBLE
         collapseButton.alpha = 0f
-        collapseButton.scaleX = animCollapseButtonScaleFrom
-        collapseButton.scaleY = animCollapseButtonScaleFrom
+        collapseButton.scaleX = ANIM_COLLAPSE_BUTTON_SCALE_FROM
+        collapseButton.scaleY = ANIM_COLLAPSE_BUTTON_SCALE_FROM
 
         requestLayout()
 
         doOnLayout {
-            val cardDuration = minOf(animMaxDuration, animBaseDuration + n * animStepDuration)
+            val cardDuration = minOf(ANIM_MAX_DURATION, ANIM_BASE_DURATION + n * ANIM_STEP_DURATION)
             val visibleCount = minOf(stackMaxVisible, n)
             val expandedWidth = (measuredWidth - paddingLeft - paddingRight).toFloat()
             val collapsedWidth = expandedWidth - (visibleCount - 1) * stackSpacing
@@ -160,17 +145,17 @@ class NoteStackView @JvmOverloads constructor(
                     .translationY(0f)
                     .translationX(0f)
                     .scaleX(1f)
-                    .setStartDelay(i * animStaggerDelay)
+                    .setStartDelay(i * ANIM_STAGGER_DELAY)
                     .setDuration(cardDuration)
                     .setInterpolator(expandInterpolator)
                     .start()
             }
 
-            val buttonDelay = (n - 1) * animStaggerDelay + cardDuration + animCollapseButtonDelay
+            val buttonDelay = (n - 1) * ANIM_STAGGER_DELAY + cardDuration + ANIM_COLLAPSE_BUTTON_DELAY
             collapseButton.animate()
                 .alpha(1f).scaleX(1f).scaleY(1f)
                 .setStartDelay(buttonDelay)
-                .setDuration(animCollapseButtonDuration)
+                .setDuration(ANIM_COLLAPSE_BUTTON_DURATION)
                 .setInterpolator(expandInterpolator)
                 .start()
         }
@@ -192,12 +177,9 @@ class NoteStackView @JvmOverloads constructor(
     }
 
     private fun createCollapseButton(): TextView {
-        val cornerRadius = collapseButtonCornerRadius
-        val hPadding = collapseButtonHorizontalPadding
-        val vPadding = collapseButtonVerticalPadding
         val bg = GradientDrawable().apply {
             setColor(ContextCompat.getColor(context, R.color.collapse_button_bg))
-            this.cornerRadius = cornerRadius
+            cornerRadius = COLLAPSE_BUTTON_CORNER_RADIUS_DP.dp
         }
 
         val ripple = RippleDrawable(
@@ -211,10 +193,15 @@ class NoteStackView @JvmOverloads constructor(
         return TextView(context).apply {
             text = context.getString(R.string.collapse)
             gravity = Gravity.CENTER
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, collapseButtonTextSizeSp)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, COLLAPSE_BUTTON_TEXT_SIZE_SP)
             setTextColor(ContextCompat.getColor(context, R.color.collapse_button_text))
             background = ripple
-            setPadding(hPadding, vPadding, hPadding, vPadding)
+            setPadding(
+                COLLAPSE_BUTTON_H_PADDING_DP.dp.toInt(),
+                COLLAPSE_BUTTON_V_PADDING_DP.dp.toInt(),
+                COLLAPSE_BUTTON_H_PADDING_DP.dp.toInt(),
+                COLLAPSE_BUTTON_V_PADDING_DP.dp.toInt()
+            )
             layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
 
             setOnClickListener {
@@ -307,5 +294,24 @@ class NoteStackView @JvmOverloads constructor(
                 child.layout(childLeft, top, childLeft + child.measuredWidth, top + child.measuredHeight)
             }
         }
+    }
+
+    private companion object {
+        const val DEFAULT_STACK_SPACING_DP = 20f
+        const val DEFAULT_STACK_MAX_VISIBLE = 3
+
+        const val ANIM_SLOWDOWN = 1L
+        const val ANIM_BASE_DURATION = 200L * ANIM_SLOWDOWN
+        const val ANIM_STEP_DURATION = 40L * ANIM_SLOWDOWN
+        const val ANIM_MAX_DURATION = 800L * ANIM_SLOWDOWN
+        const val ANIM_STAGGER_DELAY = 20L * ANIM_SLOWDOWN
+        const val ANIM_COLLAPSE_BUTTON_DELAY = 100L * ANIM_SLOWDOWN
+        const val ANIM_COLLAPSE_BUTTON_DURATION = 200L * ANIM_SLOWDOWN
+        const val ANIM_COLLAPSE_BUTTON_SCALE_FROM = 0.7f
+
+        const val COLLAPSE_BUTTON_CORNER_RADIUS_DP = 12f
+        const val COLLAPSE_BUTTON_H_PADDING_DP = 16f
+        const val COLLAPSE_BUTTON_V_PADDING_DP = 14f
+        const val COLLAPSE_BUTTON_TEXT_SIZE_SP = 16f
     }
 }
