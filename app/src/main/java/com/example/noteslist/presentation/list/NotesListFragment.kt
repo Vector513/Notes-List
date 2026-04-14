@@ -34,7 +34,8 @@ class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
 
         adapter = NotesAdapter(
             onNoteClick = { note -> navigateToEditor(note) },
-            onNoteLongClick = { note -> viewModel.toggleIsRead(note.id) }
+            onNoteLongClick = { note -> viewModel.toggleIsRead(note.id) },
+            onExpandChange = { date, expanded -> viewModel.setStackExpanded(date, expanded) }
         )
 
         binding.recyclerView.layoutManager = LinearLayoutManager(requireContext())

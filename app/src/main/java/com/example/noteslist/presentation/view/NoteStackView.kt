@@ -43,19 +43,25 @@ class NoteStackView @JvmOverloads constructor(
     private val collapseButtonVerticalPadding = 14.dp.toInt()
     private val collapseButtonTextSizeSp = 16f
 
+    private var skipAnimation = false
+
     var isExpanded: Boolean = false
         set(value) {
             if (field != value) {
                 field = value
-                if (value) {
-                    startExpandAnimation()
-                } else {
-                    cancelExpandAnimation()
-                    updateChildVisibility()
-                    requestLayout()
+                when {
+                    skipAnimation -> { updateChildVisibility(); requestLayout() }
+                    value -> startExpandAnimation()
+                    else -> { cancelExpandAnimation(); updateChildVisibility(); requestLayout() }
                 }
             }
         }
+
+    fun restoreExpanded(expanded: Boolean) {
+        skipAnimation = true
+        isExpanded = expanded
+        skipAnimation = false
+    }
 
     var onExpandChangeListener: ((Boolean) -> Unit)? = null
 

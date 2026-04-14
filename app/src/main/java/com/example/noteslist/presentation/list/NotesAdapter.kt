@@ -5,15 +5,17 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.example.noteslist.domain.Note
+import java.time.LocalDate
 
 class NotesAdapter(
     onNoteClick: (Note) -> Unit,
-    onNoteLongClick: (Note) -> Unit
+    onNoteLongClick: (Note) -> Unit,
+    onExpandChange: (LocalDate, Boolean) -> Unit
 ) : ListAdapter<NoteListItem, RecyclerView.ViewHolder>(DiffCallback) {
 
     private val delegates: List<AdapterDelegate> = listOf(
         ImportantNoteDelegate(onNoteClick, onNoteLongClick),
-        NoteStackDelegate(onNoteClick, onNoteLongClick),
+        NoteStackDelegate(onNoteClick, onNoteLongClick, onExpandChange),
         DateSeparatorDelegate()
     )
 
@@ -68,7 +70,13 @@ private object DiffCallback : DiffUtil.ItemCallback<NoteListItem>() {
                 if (onlyIsReadChanged) NoteListPayload.IsReadChanged(newItem.note.isRead) else null
             }
             oldItem is NoteListItem.NoteStack && newItem is NoteListItem.NoteStack ->
-                NoteListPayload.NotesContentChanged(newItem.notes)
+                if (oldItem.isExpanded != newItem.isExpanded &&
+                    oldItem.notes.zip(newItem.notes).all { (o, n) -> o == n }
+                ) {
+                    NoteListPayload.ExpandedChanged(newItem.isExpanded)
+                } else {
+                    NoteListPayload.NotesContentChanged(newItem.notes)
+                }
             else -> null
         }
 }
