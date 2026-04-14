@@ -28,12 +28,14 @@ class NoteStackView @JvmOverloads constructor(
     private var stackSpacing: Float = 20.dp
     private var stackMaxVisible: Int = 3
 
-    private val animBaseDuration = 200L
-    private val animStepDuration = 40L
-    private val animMaxDuration = 800L
-    private val animStaggerDelay = 20L
-    private val animCollapseButtonDelay = 100L
-    private val animCollapseButtonDuration = 200L
+    private val animSlowdown = 1L
+
+    private val animBaseDuration = 200L * animSlowdown
+    private val animStepDuration = 40L * animSlowdown
+    private val animMaxDuration = 800L * animSlowdown
+    private val animStaggerDelay = 20L * animSlowdown
+    private val animCollapseButtonDelay = 100L * animSlowdown
+    private val animCollapseButtonDuration = 200L * animSlowdown
     private val animCollapseButtonScaleFrom = 0.7f
 
     private val collapseButtonCornerRadius = 12.dp
@@ -65,7 +67,6 @@ class NoteStackView @JvmOverloads constructor(
     private val expandInterpolator: Interpolator = PathInterpolator(0.4f, 0.1f, 0.2f, 1.0f)
 
     init {
-        isChildrenDrawingOrderEnabled = true
         context.withStyledAttributes(attrs, R.styleable.NoteStackView, defStyleAttr, 0) {
             stackSpacing = getDimension(R.styleable.NoteStackView_stackSpacing, stackSpacing)
             stackMaxVisible = getInteger(R.styleable.NoteStackView_stackMaxVisible, stackMaxVisible)
@@ -123,34 +124,43 @@ class NoteStackView @JvmOverloads constructor(
 
         doOnLayout {
             val cardDuration = minOf(animMaxDuration, animBaseDuration + n * animStepDuration)
-            val staggerDelay = animStaggerDelay
-
             val visibleCount = minOf(stackMaxVisible, n)
+            val expandedWidth = (measuredWidth - paddingLeft - paddingRight).toFloat()
+            val collapsedWidth = expandedWidth - (visibleCount - 1) * stackSpacing
+            val initialScaleX = if (expandedWidth > 0) collapsedWidth / expandedWidth else 1f
             val frontCardBottom = paddingTop +
                     ((visibleCount - 1) * stackSpacing).toInt() +
-                    getChildAt(0).measuredHeight
+                    getChildAt(visibleCount - 1).measuredHeight
 
             for (i in 0 until n) {
                 val child = getChildAt(i)
                 val initialTop = if (i < visibleCount) {
-                    val stackIndex = visibleCount - 1 - i
-                    paddingTop + (stackIndex * stackSpacing).toInt()
+                    paddingTop + (i * stackSpacing).toInt()
                 } else {
                     frontCardBottom
                 }
+                child.pivotX = 0f
+                child.scaleX = initialScaleX
                 child.translationY = (initialTop - child.top).toFloat()
+                child.translationX = if (i < visibleCount) {
+                    (i * stackSpacing)
+                } else {
+                    (visibleCount - 1) * stackSpacing
+                }
             }
 
             for (i in 0 until n) {
                 getChildAt(i).animate()
                     .translationY(0f)
-                    .setStartDelay((n - 1 - i) * staggerDelay)
+                    .translationX(0f)
+                    .scaleX(1f)
+                    .setStartDelay(i * animStaggerDelay)
                     .setDuration(cardDuration)
                     .setInterpolator(expandInterpolator)
                     .start()
             }
 
-            val buttonDelay = (n - 1) * staggerDelay + cardDuration + animCollapseButtonDelay
+            val buttonDelay = (n - 1) * animStaggerDelay + cardDuration + animCollapseButtonDelay
             collapseButton.animate()
                 .alpha(1f).scaleX(1f).scaleY(1f)
                 .setStartDelay(buttonDelay)
@@ -165,6 +175,9 @@ class NoteStackView @JvmOverloads constructor(
             val child = getChildAt(i)
             child.animate().cancel()
             child.translationY = 0f
+            child.translationX = 0f
+            child.scaleX = 1f
+            child.pivotX = child.width / 2f
         }
         collapseButton.animate().cancel()
         collapseButton.alpha = 1f
@@ -254,7 +267,7 @@ class NoteStackView @JvmOverloads constructor(
                 for (i in 0 until visibleCount) {
                     getChildAt(i).measure(childWidthSpec, childHeightSpec)
                 }
-                val frontHeight = getChildAt(0).measuredHeight
+                val frontHeight = getChildAt(visibleCount - 1).measuredHeight
                 totalHeight = frontHeight + (stackSpacing * (visibleCount - 1)).toInt()
             }
         }
@@ -263,16 +276,6 @@ class NoteStackView @JvmOverloads constructor(
             widthSize,
             resolveSize(totalHeight + paddingTop + paddingBottom, heightMeasureSpec)
         )
-    }
-
-    override fun getChildDrawingOrder(childCount: Int, drawingPosition: Int): Int {
-        if (isExpanded) return drawingPosition
-        val visibleCount = minOf(stackMaxVisible, noteCount)
-        return if (drawingPosition < visibleCount) {
-            visibleCount - 1 - drawingPosition
-        } else {
-            drawingPosition
-        }
     }
 
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
@@ -290,10 +293,9 @@ class NoteStackView @JvmOverloads constructor(
         } else {
             val left = paddingLeft
             val visibleCount = minOf(stackMaxVisible, noteCount)
-            for (i in visibleCount - 1 downTo 0) {
+            for (i in 0 until visibleCount) {
                 val child = getChildAt(i)
-                val stackIndex = visibleCount - 1 - i
-                val offset = (stackIndex * stackSpacing).toInt()
+                val offset = (i * stackSpacing).toInt()
                 val top = paddingTop + offset
                 val childLeft = left + offset
                 child.layout(childLeft, top, childLeft + child.measuredWidth, top + child.measuredHeight)
