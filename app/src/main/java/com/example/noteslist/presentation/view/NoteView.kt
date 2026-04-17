@@ -1,6 +1,10 @@
-package com.example.noteslist
+package com.example.noteslist.presentation.view
+
+import com.example.noteslist.R
+import com.example.noteslist.domain.Note
 
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
@@ -8,6 +12,9 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Shader
+import android.graphics.drawable.RippleDrawable
+import android.graphics.drawable.ShapeDrawable
+import android.graphics.drawable.shapes.RoundRectShape
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
@@ -32,13 +39,23 @@ class NoteView @JvmOverloads constructor(
     defStyleRes: Int = 0
 ) : View(context, attrs, defStyleAttr, defStyleRes), DpProvider {
 
-    var note: Note? = null
+    private var _note: Note? = null
+    var note: Note?
+        get() = _note
         set(value) {
-            field = value
-            onNoteChanged()
+            val old = _note
+            _note = value
+            if (old != null && value != null && old.copy(isRead = value.isRead) == value) {
+                pathsDirty = true
+                applyStyle()
+                invalidate()
+            } else {
+                onNoteChanged()
+            }
         }
 
-    var onNoteClickListener: ((Note) -> Note)? = null
+    var onNoteClickListener: ((Note) -> Unit)? = null
+    var onNoteLongClickListener: ((Note) -> Unit)? = null
 
     private var bgColor: Int = 0
     private var txtColor: Int = 0
@@ -108,6 +125,7 @@ class NoteView @JvmOverloads constructor(
         titleRowRadii[2] = cornerRadius; titleRowRadii[3] = cornerRadius
 
         setupPaints()
+        setupRipple()
 
         if (isInEditMode) {
             note = Note(
@@ -120,14 +138,25 @@ class NoteView @JvmOverloads constructor(
         }
 
         setOnClickListener {
-            note?.let { current ->
-                onNoteClickListener?.invoke(current)?.let { updated ->
-                    note = updated
-                }
-            }
+            note?.let { current -> onNoteClickListener?.invoke(current) }
+        }
+
+        setOnLongClickListener {
+            note?.let { current -> onNoteLongClickListener?.invoke(current) }
+            true
         }
 
         setLayerType(LAYER_TYPE_SOFTWARE, null)
+    }
+
+    private fun setupRipple() {
+        val radii = FloatArray(8) { cornerRadius }
+        val mask = ShapeDrawable(RoundRectShape(radii, null, null))
+        foreground = RippleDrawable(
+            ColorStateList.valueOf(Color.argb(60, 0, 0, 0)),
+            null,
+            mask
+        )
     }
 
     private fun onNoteChanged() {
