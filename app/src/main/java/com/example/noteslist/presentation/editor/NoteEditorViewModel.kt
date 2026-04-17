@@ -21,8 +21,7 @@ data class NoteEditorState(
 
 class NoteEditorViewModel : ViewModel() {
 
-    private val dateFormatter =
-        DateTimeFormatter.ofPattern("d MMMM yyyy, HH:mm", Locale.forLanguageTag("ru"))
+    private val dateFormatter = DateTimeFormatter.ofPattern(DATE_FORMAT_PATTERN, Locale.forLanguageTag("ru"))
 
     private var lastEventId: Long = -1
     private var currentNote: Note? = null
@@ -120,4 +119,7 @@ class NoteEditorViewModel : ViewModel() {
         shouldHandleOnBackPressed.value = false
     }
 
+    private companion object {
+        const val DATE_FORMAT_PATTERN = "d MMMM yyyy, HH:mm"
+    }
 }

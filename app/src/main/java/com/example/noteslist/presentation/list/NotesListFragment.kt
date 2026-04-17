@@ -29,13 +29,18 @@ class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
     private val isDualPane: Boolean
         get() = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
+    private var hasResumed = false
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
         adapter = NotesAdapter(
             onNoteClick = { note -> navigateToEditor(note) },
-            onNoteLongClick = { note -> viewModel.toggleIsRead(note.id) }
+            onNoteLongClick = { note -> viewModel.toggleIsRead(note.id) },
+            onExpandChange = { date, expanded -> viewModel.setStackExpanded(date, expanded) }
         )
+
+        adapter.stateRestorationPolicy = RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY
 
         binding.recyclerView.layoutManager = LinearLayoutManager(requireContext())
         binding.recyclerView.addItemDecoration(NoteListItemDecoration(requireContext()))
@@ -44,7 +49,14 @@ class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.notes.collect { items ->
-                    adapter.submitList(items)
+                    adapter.submitList(items) {
+                        if (items.isNotEmpty()) {
+                            ScrollStateStore.notesListState?.let { state ->
+                                binding.recyclerView.layoutManager?.onRestoreInstanceState(state)
+                                ScrollStateStore.notesListState = null
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -57,6 +69,18 @@ class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
                 else if (dy < 0) binding.fab.show()
             }
         })
+    }
+
+    override fun onResume() {
+        super.onResume()
+        hasResumed = true
+    }
+
+    override fun onDestroyView() {
+        if (hasResumed) {
+            ScrollStateStore.notesListState = binding.recyclerView.layoutManager?.onSaveInstanceState()
+        }
+        super.onDestroyView()
     }
 
     private fun navigateToCreate() {
