@@ -1,13 +1,53 @@
-package com.example.noteslist
+package com.example.noteslist.domain
 
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 
-object NoteRepository {
+object NoteRepositoryImpl : NoteRepository {
 
     private val msk = ZoneOffset.ofHours(3)
 
-    fun getNotes(): List<Note> {
+    private val _notes = MutableStateFlow(getInitialNotes())
+
+    override fun getNotes(): Flow<List<Note>> = _notes
+
+    override fun addNote(title: String, text: String, isImportant: Boolean) {
+        _notes.update { current ->
+            current + Note(
+                title = title,
+                text = text,
+                isRead = false,
+                createdTime = OffsetDateTime.now(msk),
+                isImportant = isImportant
+            )
+        }
+    }
+
+    override fun updateNote(id: Long, title: String, text: String, isImportant: Boolean, isRead: Boolean) {
+        _notes.update { current ->
+            current.map { note ->
+                if (note.id == id) note.copy(
+                    title = title,
+                    text = text,
+                    isImportant = isImportant,
+                    isRead = isRead
+                ) else note
+            }
+        }
+    }
+
+    override fun toggleIsRead(noteId: Long) {
+        _notes.update { current ->
+            current.map { note ->
+                if (note.id == noteId) note.copy(isRead = !note.isRead) else note
+            }
+        }
+    }
+
+    private fun getInitialNotes(): List<Note> {
         val today = OffsetDateTime.now(msk)
         val yesterday = today.minusDays(1)
         return listOf(
@@ -431,6 +471,63 @@ object NoteRepository {
             createdTime = OffsetDateTime.of(2026, 2, 9, 14, 0, 0, 0, msk),
             isImportant = true
         ),
+
+        Note(title = "Заметка 3-1", text = "Текст заметки", isRead = false, createdTime = OffsetDateTime.of(2026, 2, 8, 9, 0, 0, 0, msk), isImportant = false),
+        Note(title = "Заметка 3-2", text = "Текст заметки", isRead = false, createdTime = OffsetDateTime.of(2026, 2, 8, 11, 0, 0, 0, msk), isImportant = false),
+        Note(title = "Заметка 3-3", text = "Текст заметки", isRead = true,  createdTime = OffsetDateTime.of(2026, 2, 8, 15, 0, 0, 0, msk), isImportant = false),
+
+        Note(title = "Заметка 4-1", text = "Текст заметки", isRead = false, createdTime = OffsetDateTime.of(2026, 2, 7, 9, 0, 0, 0, msk), isImportant = false),
+        Note(title = "Заметка 4-2", text = "Текст заметки", isRead = false, createdTime = OffsetDateTime.of(2026, 2, 7, 11, 0, 0, 0, msk), isImportant = false),
+        Note(title = "Заметка 4-3", text = "Текст заметки", isRead = true,  createdTime = OffsetDateTime.of(2026, 2, 7, 14, 0, 0, 0, msk), isImportant = false),
+        Note(title = "Заметка 4-4", text = "Текст заметки", isRead = false, createdTime = OffsetDateTime.of(2026, 2, 7, 17, 0, 0, 0, msk), isImportant = false),
+
+        Note(title = "Заметка 5-1", text = "Текст заметки", isRead = false, createdTime = OffsetDateTime.of(2026, 2, 6, 8, 0, 0, 0, msk), isImportant = false),
+        Note(title = "Заметка 5-2", text = "Текст заметки", isRead = false, createdTime = OffsetDateTime.of(2026, 2, 6, 10, 0, 0, 0, msk), isImportant = false),
+        Note(title = "Заметка 5-3", text = "Текст заметки", isRead = true,  createdTime = OffsetDateTime.of(2026, 2, 6, 12, 0, 0, 0, msk), isImportant = false),
+        Note(title = "Заметка 5-4", text = "Текст заметки", isRead = false, createdTime = OffsetDateTime.of(2026, 2, 6, 15, 0, 0, 0, msk), isImportant = false),
+        Note(title = "Заметка 5-5", text = "Текст заметки", isRead = true,  createdTime = OffsetDateTime.of(2026, 2, 6, 19, 0, 0, 0, msk), isImportant = false),
+
+        Note(title = "Заметка 6-1", text = "Текст заметки", isRead = false, createdTime = OffsetDateTime.of(2026, 2, 5, 8, 0, 0, 0, msk), isImportant = false),
+        Note(title = "Заметка 6-2", text = "Текст заметки", isRead = false, createdTime = OffsetDateTime.of(2026, 2, 5, 10, 0, 0, 0, msk), isImportant = false),
+        Note(title = "Заметка 6-3", text = "Текст заметки", isRead = true,  createdTime = OffsetDateTime.of(2026, 2, 5, 12, 0, 0, 0, msk), isImportant = false),
+        Note(title = "Заметка 6-4", text = "Текст заметки", isRead = false, createdTime = OffsetDateTime.of(2026, 2, 5, 14, 0, 0, 0, msk), isImportant = false),
+        Note(title = "Заметка 6-5", text = "Текст заметки", isRead = true,  createdTime = OffsetDateTime.of(2026, 2, 5, 17, 0, 0, 0, msk), isImportant = false),
+        Note(title = "Заметка 6-6", text = "Текст заметки", isRead = false, createdTime = OffsetDateTime.of(2026, 2, 5, 20, 0, 0, 0, msk), isImportant = false),
+
+        Note(title = "Заметка 7-1", text = "Текст заметки", isRead = false, createdTime = OffsetDateTime.of(2026, 2, 4, 8, 0, 0, 0, msk), isImportant = false),
+        Note(title = "Заметка 7-2", text = "Текст заметки", isRead = false, createdTime = OffsetDateTime.of(2026, 2, 4, 9, 0, 0, 0, msk), isImportant = false),
+        Note(title = "Заметка 7-3", text = "Текст заметки", isRead = true,  createdTime = OffsetDateTime.of(2026, 2, 4, 11, 0, 0, 0, msk), isImportant = false),
+        Note(title = "Заметка 7-4", text = "Текст заметки", isRead = false, createdTime = OffsetDateTime.of(2026, 2, 4, 13, 0, 0, 0, msk), isImportant = false),
+        Note(title = "Заметка 7-5", text = "Текст заметки", isRead = true,  createdTime = OffsetDateTime.of(2026, 2, 4, 15, 0, 0, 0, msk), isImportant = false),
+        Note(title = "Заметка 7-6", text = "Текст заметки", isRead = false, createdTime = OffsetDateTime.of(2026, 2, 4, 18, 0, 0, 0, msk), isImportant = false),
+        Note(title = "Заметка 7-7", text = "Текст заметки", isRead = false, createdTime = OffsetDateTime.of(2026, 2, 4, 21, 0, 0, 0, msk), isImportant = false),
+
+        Note(title = "Заметка 10-1",  text = "Текст заметки", isRead = false, createdTime = OffsetDateTime.of(2026, 2, 3, 7, 0, 0, 0, msk), isImportant = false),
+        Note(title = "Заметка 10-2",  text = "Текст заметки", isRead = false, createdTime = OffsetDateTime.of(2026, 2, 3, 8, 0, 0, 0, msk), isImportant = false),
+        Note(title = "Заметка 10-3",  text = "Текст заметки", isRead = true,  createdTime = OffsetDateTime.of(2026, 2, 3, 9, 0, 0, 0, msk), isImportant = false),
+        Note(title = "Заметка 10-4",  text = "Текст заметки", isRead = false, createdTime = OffsetDateTime.of(2026, 2, 3, 10, 0, 0, 0, msk), isImportant = false),
+        Note(title = "Заметка 10-5",  text = "Текст заметки", isRead = true,  createdTime = OffsetDateTime.of(2026, 2, 3, 11, 0, 0, 0, msk), isImportant = false),
+        Note(title = "Заметка 10-6",  text = "Текст заметки", isRead = false, createdTime = OffsetDateTime.of(2026, 2, 3, 13, 0, 0, 0, msk), isImportant = false),
+        Note(title = "Заметка 10-7",  text = "Текст заметки", isRead = false, createdTime = OffsetDateTime.of(2026, 2, 3, 15, 0, 0, 0, msk), isImportant = false),
+        Note(title = "Заметка 10-8",  text = "Текст заметки", isRead = true,  createdTime = OffsetDateTime.of(2026, 2, 3, 17, 0, 0, 0, msk), isImportant = false),
+        Note(title = "Заметка 10-9",  text = "Текст заметки", isRead = false, createdTime = OffsetDateTime.of(2026, 2, 3, 19, 0, 0, 0, msk), isImportant = false),
+        Note(title = "Заметка 10-10", text = "Текст заметки", isRead = false, createdTime = OffsetDateTime.of(2026, 2, 3, 21, 0, 0, 0, msk), isImportant = false),
+
+        Note(title = "Заметка 15-1",  text = "Текст заметки", isRead = false, createdTime = OffsetDateTime.of(2026, 2, 2, 7, 0, 0, 0, msk), isImportant = false),
+        Note(title = "Заметка 15-2",  text = "Текст заметки", isRead = false, createdTime = OffsetDateTime.of(2026, 2, 2, 8, 0, 0, 0, msk), isImportant = false),
+        Note(title = "Заметка 15-3",  text = "Текст заметки", isRead = true,  createdTime = OffsetDateTime.of(2026, 2, 2, 9, 0, 0, 0, msk), isImportant = false),
+        Note(title = "Заметка 15-4",  text = "Текст заметки", isRead = false, createdTime = OffsetDateTime.of(2026, 2, 2, 10, 0, 0, 0, msk), isImportant = false),
+        Note(title = "Заметка 15-5",  text = "Текст заметки", isRead = true,  createdTime = OffsetDateTime.of(2026, 2, 2, 11, 0, 0, 0, msk), isImportant = false),
+        Note(title = "Заметка 15-6",  text = "Текст заметки", isRead = false, createdTime = OffsetDateTime.of(2026, 2, 2, 12, 0, 0, 0, msk), isImportant = false),
+        Note(title = "Заметка 15-7",  text = "Текст заметки", isRead = false, createdTime = OffsetDateTime.of(2026, 2, 2, 13, 0, 0, 0, msk), isImportant = false),
+        Note(title = "Заметка 15-8",  text = "Текст заметки", isRead = true,  createdTime = OffsetDateTime.of(2026, 2, 2, 14, 0, 0, 0, msk), isImportant = false),
+        Note(title = "Заметка 15-9",  text = "Текст заметки", isRead = false, createdTime = OffsetDateTime.of(2026, 2, 2, 15, 0, 0, 0, msk), isImportant = false),
+        Note(title = "Заметка 15-10", text = "Текст заметки", isRead = false, createdTime = OffsetDateTime.of(2026, 2, 2, 16, 0, 0, 0, msk), isImportant = false),
+        Note(title = "Заметка 15-11", text = "Текст заметки", isRead = true,  createdTime = OffsetDateTime.of(2026, 2, 2, 17, 0, 0, 0, msk), isImportant = false),
+        Note(title = "Заметка 15-12", text = "Текст заметки", isRead = false, createdTime = OffsetDateTime.of(2026, 2, 2, 18, 0, 0, 0, msk), isImportant = false),
+        Note(title = "Заметка 15-13", text = "Текст заметки", isRead = false, createdTime = OffsetDateTime.of(2026, 2, 2, 19, 0, 0, 0, msk), isImportant = false),
+        Note(title = "Заметка 15-14", text = "Текст заметки", isRead = true,  createdTime = OffsetDateTime.of(2026, 2, 2, 20, 0, 0, 0, msk), isImportant = false),
+        Note(title = "Заметка 15-15", text = "Текст заметки", isRead = false, createdTime = OffsetDateTime.of(2026, 2, 2, 21, 0, 0, 0, msk), isImportant = false),
     )
     }
 }
