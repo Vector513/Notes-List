@@ -1,12 +1,16 @@
 package com.example.noteslist.presentation.list
 
-import com.example.noteslist.presentation.view.NoteStackView
-import com.example.noteslist.domain.Note
-
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
+import com.example.noteslist.domain.Note
+import com.example.noteslist.presentation.view.NoteStackView
+import java.time.LocalDate
 
-class NoteStackDelegate : AdapterDelegate {
+class NoteStackDelegate(
+    private val onNoteClick: (Note) -> Unit,
+    private val onNoteLongClick: (Note) -> Unit,
+    private val onExpandChange: (LocalDate, Boolean) -> Unit
+) : AdapterDelegate {
 
     override fun isForViewType(items: List<NoteListItem>, position: Int) =
         items[position] is NoteListItem.NoteStack
@@ -18,7 +22,7 @@ class NoteStackDelegate : AdapterDelegate {
                 RecyclerView.LayoutParams.WRAP_CONTENT
             )
         }
-        return ViewHolder(stackView)
+        return ViewHolder(stackView, onNoteClick, onNoteLongClick, onExpandChange)
     }
 
     override fun onBindViewHolder(
@@ -26,22 +30,53 @@ class NoteStackDelegate : AdapterDelegate {
         items: List<NoteListItem>,
         position: Int
     ) {
-        (holder as ViewHolder).bind((items[position] as NoteListItem.NoteStack).notes)
+        (holder as ViewHolder).bind(items[position] as NoteListItem.NoteStack)
     }
 
-    class ViewHolder(private val stackView: NoteStackView) : RecyclerView.ViewHolder(stackView) {
+    override fun onBindViewHolder(
+        holder: RecyclerView.ViewHolder,
+        items: List<NoteListItem>,
+        position: Int,
+        payloads: List<NoteListPayload>
+    ) {
+        val viewHolder = holder as ViewHolder
+        payloads.forEach { payload ->
+            when (payload) {
+                is NoteListPayload.NotesContentChanged -> viewHolder.updateNotes(payload.notes)
+                is NoteListPayload.ExpandedChanged -> viewHolder.updateExpanded(payload.isExpanded)
+                else -> Unit
+            }
+        }
+    }
 
-        private val onNoteClick: (Note) -> Note = { note -> note.also { it.isRead = !it.isRead } }
+    class ViewHolder(
+        private val stackView: NoteStackView,
+        private val onNoteClick: (Note) -> Unit,
+        private val onNoteLongClick: (Note) -> Unit,
+        private val onExpandChange: (LocalDate, Boolean) -> Unit
+    ) : RecyclerView.ViewHolder(stackView) {
+
+        private var currentDate: LocalDate? = null
 
         init {
             stackView.onExpandChangeListener = { expanded ->
                 stackView.isExpanded = expanded
+                currentDate?.let { onExpandChange(it, expanded) }
             }
         }
 
-        fun bind(notes: List<Note>) {
-            stackView.isExpanded = false
-            stackView.setNotes(notes, onNoteClick)
+        fun bind(item: NoteListItem.NoteStack) {
+            currentDate = item.date
+            stackView.restoreExpanded(item.isExpanded)
+            stackView.setNotes(item.notes, onNoteClick, onNoteLongClick)
+        }
+
+        fun updateNotes(notes: List<Note>) {
+            stackView.setNotes(notes, onNoteClick, onNoteLongClick)
+        }
+
+        fun updateExpanded(isExpanded: Boolean) {
+            stackView.restoreExpanded(isExpanded)
         }
     }
 }
