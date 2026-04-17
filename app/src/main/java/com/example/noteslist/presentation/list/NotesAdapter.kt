@@ -1,13 +1,21 @@
 package com.example.noteslist.presentation.list
 
 import android.view.ViewGroup
+import androidx.recyclerview.widget.DiffUtil
+import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
+import com.example.noteslist.domain.Note
+import java.time.LocalDate
 
-class NotesAdapter(private val items: List<NoteListItem>) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+class NotesAdapter(
+    onNoteClick: (Note) -> Unit,
+    onNoteLongClick: (Note) -> Unit,
+    onExpandChange: (LocalDate, Boolean) -> Unit
+) : ListAdapter<NoteListItem, RecyclerView.ViewHolder>(DiffCallback) {
 
     private val delegates: List<AdapterDelegate> = listOf(
-        ImportantNoteDelegate(),
-        NoteStackDelegate(),
+        ImportantNoteDelegate(onNoteClick, onNoteLongClick),
+        NoteStackDelegate(onNoteClick, onNoteLongClick, onExpandChange),
         DateSeparatorDelegate()
     )
 
@@ -15,13 +23,60 @@ class NotesAdapter(private val items: List<NoteListItem>) : RecyclerView.Adapter
         delegates.associateBy { it.javaClass.name.hashCode() }
 
     override fun getItemViewType(position: Int): Int =
-        delegates.first { it.isForViewType(items, position) }.javaClass.name.hashCode()
+        delegates.first { it.isForViewType(currentList, position) }.javaClass.name.hashCode()
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder =
         viewTypes.getValue(viewType).onCreateViewHolder(parent)
 
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) =
-        viewTypes.getValue(holder.itemViewType).onBindViewHolder(holder, items, position)
+        viewTypes.getValue(holder.itemViewType).onBindViewHolder(holder, currentList, position)
 
-    override fun getItemCount() = items.size
+    override fun onBindViewHolder(
+        holder: RecyclerView.ViewHolder,
+        position: Int,
+        payloads: MutableList<Any>
+    ) {
+        val notePayloads = payloads.filterIsInstance<NoteListPayload>()
+        if (notePayloads.isEmpty()) {
+            onBindViewHolder(holder, position)
+        } else {
+            viewTypes.getValue(holder.itemViewType)
+                .onBindViewHolder(holder, currentList, position, notePayloads)
+        }
+    }
+}
+
+private object DiffCallback : DiffUtil.ItemCallback<NoteListItem>() {
+
+    override fun areItemsTheSame(oldItem: NoteListItem, newItem: NoteListItem): Boolean =
+        when {
+            oldItem is NoteListItem.DateSeparator && newItem is NoteListItem.DateSeparator ->
+                oldItem.date == newItem.date
+            oldItem is NoteListItem.ImportantNote && newItem is NoteListItem.ImportantNote ->
+                oldItem.note.id == newItem.note.id
+            oldItem is NoteListItem.NoteStack && newItem is NoteListItem.NoteStack ->
+                oldItem.notes.size == newItem.notes.size &&
+                        oldItem.notes.zip(newItem.notes).all { (o, n) -> o.id == n.id }
+            else -> false
+        }
+
+    override fun areContentsTheSame(oldItem: NoteListItem, newItem: NoteListItem): Boolean =
+        oldItem == newItem
+
+    override fun getChangePayload(oldItem: NoteListItem, newItem: NoteListItem): Any? =
+        when {
+            oldItem is NoteListItem.ImportantNote && newItem is NoteListItem.ImportantNote -> {
+                val onlyIsReadChanged = oldItem.note.copy(isRead = newItem.note.isRead) == newItem.note
+                if (onlyIsReadChanged) NoteListPayload.IsReadChanged(newItem.note.isRead) else null
+            }
+            oldItem is NoteListItem.NoteStack && newItem is NoteListItem.NoteStack ->
+                if (oldItem.isExpanded != newItem.isExpanded &&
+                    oldItem.notes.zip(newItem.notes).all { (o, n) -> o == n }
+                ) {
+                    NoteListPayload.ExpandedChanged(newItem.isExpanded)
+                } else {
+                    NoteListPayload.NotesContentChanged(newItem.notes)
+                }
+            else -> null
+        }
 }

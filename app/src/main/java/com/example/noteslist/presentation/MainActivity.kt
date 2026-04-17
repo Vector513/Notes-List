@@ -1,54 +1,63 @@
 package com.example.noteslist.presentation
 
+import android.content.res.Configuration
 import android.os.Bundle
+import androidx.activity.addCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
+import androidx.navigation.NavOptions
+import androidx.navigation.fragment.NavHostFragment
 import com.example.noteslist.R
-import com.example.noteslist.domain.NoteRepositoryImpl
-import com.example.noteslist.presentation.list.NoteListItem
-import com.example.noteslist.presentation.list.NoteListItemDecoration
-import com.example.noteslist.presentation.list.NotesAdapter
-import java.time.ZoneId
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
 class MainActivity : AppCompatActivity() {
-    private val notes = NoteRepositoryImpl.getNotes()
+
+    private val isDualPane: Boolean
+        get() = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContentView(R.layout.activity_main)
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
-            insets
+
+        onBackPressedDispatcher.addCallback(this) {
+            MaterialAlertDialogBuilder(this@MainActivity)
+                .setTitle(R.string.dialog_exit_title)
+                .setMessage(R.string.dialog_exit_message)
+                .setPositiveButton(R.string.dialog_exit_positive) { _, _ -> finish() }
+                .setNegativeButton(R.string.dialog_exit_negative, null)
+                .show()
         }
 
-        val recyclerView = findViewById<RecyclerView>(R.id.recyclerView)
-        recyclerView.layoutManager = LinearLayoutManager(this)
-        recyclerView.addItemDecoration(NoteListItemDecoration(this))
-        recyclerView.adapter = NotesAdapter(buildNoteListItems())
+        setContentView(R.layout.activity_main)
+
+        val navHostFragment =
+            supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as NavHostFragment
+        val navController = navHostFragment.navController
+        val targetId = if (isDualPane) R.id.dualPaneFragment else R.id.notesListFragment
+
+        val navGraph = navController.navInflater.inflate(R.navigation.nav_graph)
+        navGraph.setStartDestination(targetId)
+        navController.setGraph(navGraph, null)
+
+        if (savedInstanceState != null) {
+            val savedOrientation = savedInstanceState.getInt(KEY_ORIENTATION, -1)
+            if (savedOrientation != resources.configuration.orientation) {
+                navController.navigate(
+                    targetId, null,
+                    NavOptions.Builder()
+                        .setPopUpTo(navController.graph.id, true)
+                        .build()
+                )
+            }
+        }
     }
 
-    private fun buildNoteListItems(): List<NoteListItem> {
-        val zone = ZoneId.systemDefault()
-        return buildList {
-            notes
-                .groupBy { it.createdTime.atZoneSameInstant(zone).toLocalDate() }
-                .entries
-                .sortedByDescending { it.key }
-                .forEach { (date, notesForDate) ->
-                    add(NoteListItem.DateSeparator(date))
-                    val (importantNotes, regularNotes) = notesForDate.partition { it.isImportant }
-                    importantNotes
-                        .sortedByDescending { it.createdTime }
-                        .forEach { add(NoteListItem.ImportantNote(it)) }
-                    val sortedRegular = regularNotes.sortedByDescending { it.createdTime }
-                    if (sortedRegular.isNotEmpty()) add(NoteListItem.NoteStack(sortedRegular))
-                }
-        }
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(KEY_ORIENTATION, resources.configuration.orientation)
+    }
+
+    companion object {
+        private const val KEY_ORIENTATION = "orientation"
     }
 }
