@@ -1,9 +1,10 @@
 package com.example.noteslist.presentation.list
 
+import android.content.res.Configuration
 import android.os.Bundle
 import android.view.View
-import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -14,23 +15,32 @@ import androidx.recyclerview.widget.RecyclerView
 import com.example.noteslist.R
 import com.example.noteslist.databinding.FragmentNotesListBinding
 import com.example.noteslist.domain.Note
-import com.example.noteslist.presentation.ScreenArgs
+import com.example.noteslist.presentation.SharedNotesViewModel
 import dev.androidbroadcast.vbpd.viewBinding
 import kotlinx.coroutines.launch
 
 class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
 
     private val viewModel: NotesListViewModel by viewModels()
+    private val sharedNotesViewModel: SharedNotesViewModel by activityViewModels()
     private val binding by viewBinding(FragmentNotesListBinding::bind)
     private lateinit var adapter: NotesAdapter
+
+    private val isDualPane: Boolean
+        get() = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+
+    private var hasResumed = false
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
         adapter = NotesAdapter(
             onNoteClick = { note -> navigateToEditor(note) },
-            onNoteLongClick = { note -> viewModel.toggleIsRead(note.id) }
+            onNoteLongClick = { note -> viewModel.toggleIsRead(note.id) },
+            onExpandChange = { date, expanded -> viewModel.setStackExpanded(date, expanded) }
         )
+
+        adapter.stateRestorationPolicy = RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY
 
         binding.recyclerView.layoutManager = LinearLayoutManager(requireContext())
         binding.recyclerView.addItemDecoration(NoteListItemDecoration(requireContext()))
@@ -39,14 +49,19 @@ class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.notes.collect { items ->
-                    adapter.submitList(items)
+                    adapter.submitList(items) {
+                        if (items.isNotEmpty()) {
+                            ScrollStateStore.notesListState?.let { state ->
+                                binding.recyclerView.layoutManager?.onRestoreInstanceState(state)
+                                ScrollStateStore.notesListState = null
+                            }
+                        }
+                    }
                 }
             }
         }
 
-        binding.fab.setOnClickListener {
-            findNavController().navigate(R.id.action_list_to_editor)
-        }
+        binding.fab.setOnClickListener { navigateToCreate() }
 
         binding.recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
@@ -56,10 +71,25 @@ class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
         })
     }
 
+    override fun onResume() {
+        super.onResume()
+        hasResumed = true
+    }
+
+    override fun onDestroyView() {
+        if (hasResumed) {
+            ScrollStateStore.notesListState = binding.recyclerView.layoutManager?.onSaveInstanceState()
+        }
+        super.onDestroyView()
+    }
+
+    private fun navigateToCreate() {
+        sharedNotesViewModel.createNote()
+        if (!isDualPane) findNavController().navigate(R.id.action_list_to_editor)
+    }
+
     private fun navigateToEditor(note: Note) {
-        findNavController().navigate(
-            R.id.action_list_to_editor,
-            bundleOf(ScreenArgs.EDIT_SCREEN_ARG_NOTE to note)
-        )
+        sharedNotesViewModel.openNote(note)
+        if (!isDualPane) findNavController().navigate(R.id.action_list_to_editor)
     }
 }

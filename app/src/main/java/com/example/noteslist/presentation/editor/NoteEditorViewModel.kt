@@ -1,10 +1,8 @@
 package com.example.noteslist.presentation.editor
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import com.example.noteslist.domain.Note
 import com.example.noteslist.domain.NoteRepositoryImpl
-import com.example.noteslist.presentation.ScreenArgs
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -17,46 +15,75 @@ data class NoteEditorState(
     val isImportant: Boolean = false,
     val isRead: Boolean = false,
     val titleError: Boolean = false,
-    val formattedDate: String? = null
+    val formattedDate: String? = null,
+    val showDiscardDialog: Boolean = false
 )
 
-class NoteEditorViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
+class NoteEditorViewModel : ViewModel() {
 
-    private val dateFormatter =
-        DateTimeFormatter.ofPattern("d MMMM yyyy, HH:mm", Locale.forLanguageTag("ru"))
+    private val dateFormatter = DateTimeFormatter.ofPattern(DATE_FORMAT_PATTERN, Locale.forLanguageTag("ru"))
 
-    private val note: Note? = savedStateHandle[ScreenArgs.EDIT_SCREEN_ARG_NOTE]
-    private val noteId: Long? = note?.id
+    private var lastEventId: Long = -1
+    private var currentNote: Note? = null
+    private val noteId: Long? get() = currentNote?.id
+    private var initialState = NoteEditorState()
 
-    private val _state = MutableStateFlow(
-        if (note != null) {
-            NoteEditorState(
-                title = note.title,
-                text = note.text,
-                isImportant = note.isImportant,
-                isRead = note.isRead,
-                formattedDate = note.createdTime.format(dateFormatter)
-            )
-        } else {
-            NoteEditorState()
-        }
-    )
+    private val _state = MutableStateFlow(NoteEditorState())
     val state: StateFlow<NoteEditorState> = _state
+
+    val shouldHandleOnBackPressed = MutableStateFlow(false)
+
+    fun loadNote(note: Note, eventId: Long) {
+        if (eventId == lastEventId) return
+        lastEventId = eventId
+        currentNote = note
+        initialState = NoteEditorState(
+            title = note.title,
+            text = note.text,
+            isImportant = note.isImportant,
+            isRead = note.isRead,
+            formattedDate = note.createdTime.format(dateFormatter)
+        )
+        _state.value = initialState
+        checkIsDirty()
+    }
+
+    fun openNewNote(eventId: Long) {
+        if (eventId == lastEventId) return
+        lastEventId = eventId
+        resetState()
+    }
 
     fun updateTitle(title: String) {
         _state.update { it.copy(title = title, titleError = false) }
+        checkIsDirty()
     }
 
     fun updateText(text: String) {
         _state.update { it.copy(text = text) }
+        checkIsDirty()
     }
 
     fun toggleImportant(isImportant: Boolean) {
         _state.update { it.copy(isImportant = isImportant) }
+        checkIsDirty()
     }
 
     fun toggleIsRead(isRead: Boolean) {
         _state.update { it.copy(isRead = isRead) }
+        checkIsDirty()
+    }
+
+    private fun checkIsDirty() {
+        val s = _state.value
+        shouldHandleOnBackPressed.value = if (noteId != null) {
+            s.title != initialState.title ||
+                    s.text != initialState.text ||
+                    s.isImportant != initialState.isImportant ||
+                    s.isRead != initialState.isRead
+        } else {
+            s.title.isNotEmpty() || s.text.isNotEmpty() || s.isImportant
+        }
     }
 
     fun validate(): Boolean {
@@ -69,10 +96,30 @@ class NoteEditorViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
 
     fun saveNote() {
         val s = _state.value
-        if (noteId != null) {
-            NoteRepositoryImpl.updateNote(noteId, s.title, s.text, s.isImportant, s.isRead)
+        val id = noteId
+        if (id != null) {
+            NoteRepositoryImpl.updateNote(id, s.title, s.text, s.isImportant, s.isRead)
         } else {
             NoteRepositoryImpl.addNote(s.title, s.text, s.isImportant)
         }
+    }
+
+    fun showDiscardDialog() {
+        _state.update { it.copy(showDiscardDialog = true) }
+    }
+
+    fun dismissDiscardDialog() {
+        _state.update { it.copy(showDiscardDialog = false) }
+    }
+
+    fun resetState() {
+        currentNote = null
+        initialState = NoteEditorState()
+        _state.value = NoteEditorState()
+        shouldHandleOnBackPressed.value = false
+    }
+
+    private companion object {
+        const val DATE_FORMAT_PATTERN = "d MMMM yyyy, HH:mm"
     }
 }
