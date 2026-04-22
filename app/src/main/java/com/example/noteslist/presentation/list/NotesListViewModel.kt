@@ -1,21 +1,28 @@
 package com.example.noteslist.presentation.list
 
+import android.os.Parcelable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.noteslist.domain.Note
 import com.example.noteslist.domain.NoteRepositoryImpl
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 
 class NotesListViewModel : ViewModel() {
 
+    private val _expandedDates = MutableStateFlow<Set<LocalDate>>(emptySet())
+
+    var listScrollState: Parcelable? = null
+
     val notes: StateFlow<List<NoteListItem>> = combine(
         NoteRepositoryImpl.getNotes(),
-        ExpandedStacksStore.expandedDates
+        _expandedDates
     ) { notes, expanded ->
         buildNoteListItems(notes, expanded)
     }.stateIn(
@@ -29,7 +36,7 @@ class NotesListViewModel : ViewModel() {
     }
 
     fun setStackExpanded(date: LocalDate, expanded: Boolean) {
-        ExpandedStacksStore.setExpanded(date, expanded)
+        _expandedDates.update { if (expanded) it + date else it - date }
     }
 
     private fun buildNoteListItems(notes: List<Note>, expandedDates: Set<LocalDate>): List<NoteListItem> {

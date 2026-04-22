@@ -5,7 +5,6 @@ import android.os.Bundle
 import android.view.View
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
-import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -21,7 +20,7 @@ import kotlinx.coroutines.launch
 
 class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
 
-    private val viewModel: NotesListViewModel by viewModels()
+    private val viewModel: NotesListViewModel by activityViewModels()
     private val sharedNotesViewModel: SharedNotesViewModel by activityViewModels()
     private val binding by viewBinding(FragmentNotesListBinding::bind)
     private lateinit var adapter: NotesAdapter
@@ -30,6 +29,11 @@ class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
         get() = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     private var hasResumed = false
+
+    override fun onResume() {
+        super.onResume()
+        hasResumed = true
+    }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -46,14 +50,16 @@ class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
         binding.recyclerView.addItemDecoration(NoteListItemDecoration(requireContext()))
         binding.recyclerView.adapter = adapter
 
+        val restoreFromViewModel = savedInstanceState == null
+
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.notes.collect { items ->
                     adapter.submitList(items) {
-                        if (items.isNotEmpty()) {
-                            ScrollStateStore.notesListState?.let { state ->
+                        if (restoreFromViewModel && items.isNotEmpty()) {
+                            viewModel.listScrollState?.let { state ->
                                 binding.recyclerView.layoutManager?.onRestoreInstanceState(state)
-                                ScrollStateStore.notesListState = null
+                                viewModel.listScrollState = null
                             }
                         }
                     }
@@ -71,14 +77,9 @@ class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
         })
     }
 
-    override fun onResume() {
-        super.onResume()
-        hasResumed = true
-    }
-
     override fun onDestroyView() {
         if (hasResumed) {
-            ScrollStateStore.notesListState = binding.recyclerView.layoutManager?.onSaveInstanceState()
+            viewModel.listScrollState = binding.recyclerView.layoutManager?.onSaveInstanceState()
         }
         super.onDestroyView()
     }
