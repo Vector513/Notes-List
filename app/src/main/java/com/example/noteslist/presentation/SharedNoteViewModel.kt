@@ -3,6 +3,7 @@ package com.example.noteslist.presentation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.noteslist.domain.Note
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.launch
@@ -20,7 +21,7 @@ sealed class NoteEditorEvent {
     ) : NoteEditorEvent()
 }
 
-class SharedNotesViewModel : ViewModel() {
+class SharedNotesViewModel @Inject constructor() : ViewModel() {
 
     private val _editorEvents = MutableSharedFlow<NoteEditorEvent>(replay = 1)
     val editorEvents: SharedFlow<NoteEditorEvent> = _editorEvents

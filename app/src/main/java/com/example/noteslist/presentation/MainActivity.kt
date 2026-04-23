@@ -7,15 +7,23 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.navigation.NavOptions
 import androidx.navigation.fragment.NavHostFragment
+import com.example.noteslist.NotesApp
 import com.example.noteslist.R
+import com.example.noteslist.di.ActivityComponent
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
 class MainActivity : AppCompatActivity() {
+
+    lateinit var activityComponent: ActivityComponent
+        private set
 
     private val isDualPane: Boolean
         get() = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        activityComponent = (application as NotesApp).appComponent
+            .activityComponent()
+            .create()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 

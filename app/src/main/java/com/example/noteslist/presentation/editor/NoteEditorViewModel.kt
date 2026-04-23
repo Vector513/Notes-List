@@ -2,7 +2,8 @@ package com.example.noteslist.presentation.editor
 
 import androidx.lifecycle.ViewModel
 import com.example.noteslist.domain.Note
-import com.example.noteslist.domain.NoteRepositoryImpl
+import com.example.noteslist.domain.NoteRepository
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -19,7 +20,9 @@ data class NoteEditorState(
     val showDiscardDialog: Boolean = false
 )
 
-class NoteEditorViewModel : ViewModel() {
+class NoteEditorViewModel @Inject constructor(
+    private val repository: NoteRepository
+) : ViewModel() {
 
     private val dateFormatter = DateTimeFormatter.ofPattern(DATE_FORMAT_PATTERN, Locale.forLanguageTag("ru"))
 
@@ -98,9 +101,9 @@ class NoteEditorViewModel : ViewModel() {
         val s = _state.value
         val id = noteId
         if (id != null) {
-            NoteRepositoryImpl.updateNote(id, s.title, s.text, s.isImportant, s.isRead)
+            repository.updateNote(id, s.title, s.text, s.isImportant, s.isRead)
         } else {
-            NoteRepositoryImpl.addNote(s.title, s.text, s.isImportant)
+            repository.addNote(s.title, s.text, s.isImportant)
         }
     }
 

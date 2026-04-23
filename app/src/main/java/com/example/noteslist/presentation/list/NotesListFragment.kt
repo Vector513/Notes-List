@@ -1,11 +1,13 @@
 package com.example.noteslist.presentation.list
 
+import android.content.Context
 import android.content.res.Configuration
 import android.os.Bundle
 import android.view.View
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
@@ -14,14 +16,19 @@ import androidx.recyclerview.widget.RecyclerView
 import com.example.noteslist.R
 import com.example.noteslist.databinding.FragmentNotesListBinding
 import com.example.noteslist.domain.Note
+import com.example.noteslist.presentation.MainActivity
 import com.example.noteslist.presentation.SharedNotesViewModel
 import dev.androidbroadcast.vbpd.viewBinding
+import javax.inject.Inject
 import kotlinx.coroutines.launch
 
 class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
 
-    private val viewModel: NotesListViewModel by activityViewModels()
-    private val sharedNotesViewModel: SharedNotesViewModel by activityViewModels()
+    @Inject
+    lateinit var viewModelFactory: ViewModelProvider.Factory
+
+    private val viewModel: NotesListViewModel by activityViewModels { viewModelFactory }
+    private val sharedNotesViewModel: SharedNotesViewModel by activityViewModels { viewModelFactory }
     private val binding by viewBinding(FragmentNotesListBinding::bind)
     private lateinit var adapter: NotesAdapter
 
@@ -29,6 +36,14 @@ class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
         get() = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     private var hasResumed = false
+
+    override fun onAttach(context: Context) {
+        (requireActivity() as MainActivity).activityComponent
+            .notesListComponent()
+            .create()
+            .inject(this)
+        super.onAttach(context)
+    }
 
     override fun onResume() {
         super.onResume()

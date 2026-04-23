@@ -4,9 +4,10 @@ import android.os.Parcelable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.noteslist.domain.Note
-import com.example.noteslist.domain.NoteRepositoryImpl
+import com.example.noteslist.domain.NoteRepository
 import java.time.LocalDate
 import java.time.ZoneId
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -14,14 +15,16 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 
-class NotesListViewModel : ViewModel() {
+class NotesListViewModel @Inject constructor(
+    private val repository: NoteRepository
+) : ViewModel() {
 
     private val _expandedDates = MutableStateFlow<Set<LocalDate>>(emptySet())
 
     var listScrollState: Parcelable? = null
 
     val notes: StateFlow<List<NoteListItem>> = combine(
-        NoteRepositoryImpl.getNotes(),
+        repository.getNotes(),
         _expandedDates
     ) { notes, expanded ->
         buildNoteListItems(notes, expanded)
@@ -32,7 +35,7 @@ class NotesListViewModel : ViewModel() {
     )
 
     fun toggleIsRead(noteId: Long) {
-        NoteRepositoryImpl.toggleIsRead(noteId)
+        repository.toggleIsRead(noteId)
     }
 
     fun setStackExpanded(date: LocalDate, expanded: Boolean) {
