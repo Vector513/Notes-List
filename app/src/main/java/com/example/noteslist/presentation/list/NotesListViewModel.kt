@@ -7,11 +7,14 @@ import com.example.noteslist.domain.NoteRepository
 import java.time.LocalDate
 import java.time.ZoneId
 import javax.inject.Inject
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 
@@ -20,12 +23,18 @@ class NotesListViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val _expandedDates = MutableStateFlow<Set<LocalDate>>(emptySet())
+    private val _searchQuery = MutableStateFlow("")
 
+
+    @OptIn(FlowPreview::class)
     val notes: StateFlow<List<NoteListItem>> = combine(
         repository.getNotes(),
-        _expandedDates
-    ) { notes, expanded ->
-        buildNoteListItems(notes, expanded)
+        _expandedDates,
+        _searchQuery.debounce(300L).distinctUntilChanged()
+    ) { notes, expanded, query ->
+        val filteredNotes = if (query.isBlank()) notes
+        else notes.filter { it.title.contains(query, ignoreCase = true) }
+        buildNoteListItems(filteredNotes, expanded)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
@@ -40,6 +49,10 @@ class NotesListViewModel @Inject constructor(
 
     fun setStackExpanded(date: LocalDate, expanded: Boolean) {
         _expandedDates.update { if (expanded) it + date else it - date }
+    }
+
+    fun updateSearchQuery(query: String) {
+        _searchQuery.value = query
     }
 
     private fun buildNoteListItems(notes: List<Note>, expandedDates: Set<LocalDate>): List<NoteListItem> {

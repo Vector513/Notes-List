@@ -4,6 +4,10 @@ import android.content.Context
 import android.content.res.Configuration
 import android.os.Bundle
 import android.view.View
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
+import androidx.core.widget.doOnTextChanged
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.viewModels
@@ -52,6 +56,11 @@ class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { v, insets ->
+            v.updatePadding(top = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top)
+            insets
+        }
+
         adapter = NotesAdapter(
             onNoteClick = { note -> navigateToEditor(note) },
             onNoteLongClick = { note -> viewModel.toggleIsRead(note.id) },
@@ -77,6 +86,10 @@ class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
                     }
                 }
             }
+        }
+
+        binding.searchEditText.doOnTextChanged { text, _, _, _ ->
+            viewModel.updateSearchQuery(text?.toString() ?: "")
         }
 
         binding.fab.setOnClickListener { navigateToCreate() }
