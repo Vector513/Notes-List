@@ -1,5 +1,6 @@
 package com.example.noteslist.presentation.list
 
+import android.content.Context
 import android.content.res.Configuration
 import android.os.Bundle
 import android.view.View
@@ -7,6 +8,7 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
@@ -14,15 +16,21 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.noteslist.R
 import com.example.noteslist.databinding.FragmentNotesListBinding
+import com.example.noteslist.NotesApp
 import com.example.noteslist.domain.Note
 import com.example.noteslist.presentation.SharedNotesViewModel
 import dev.androidbroadcast.vbpd.viewBinding
+import javax.inject.Inject
 import kotlinx.coroutines.launch
 
 class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
 
-    private val viewModel: NotesListViewModel by viewModels()
-    private val sharedNotesViewModel: SharedNotesViewModel by activityViewModels()
+    @Inject
+    lateinit var viewModelFactory: ViewModelProvider.Factory
+
+    private val viewModel: NotesListViewModel by viewModels { viewModelFactory }
+    private val sharedNotesViewModel: SharedNotesViewModel by activityViewModels { viewModelFactory }
+    private val stateViewModel: NotesListStateViewModel by activityViewModels { viewModelFactory }
     private val binding by viewBinding(FragmentNotesListBinding::bind)
     private lateinit var adapter: NotesAdapter
 
@@ -30,6 +38,16 @@ class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
         get() = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     private var hasResumed = false
+
+    override fun onAttach(context: Context) {
+        NotesApp.appComponent.notesListComponent().create().inject(this)
+        super.onAttach(context)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        hasResumed = true
+    }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -51,9 +69,9 @@ class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
                 viewModel.notes.collect { items ->
                     adapter.submitList(items) {
                         if (items.isNotEmpty()) {
-                            ScrollStateStore.notesListState?.let { state ->
+                            stateViewModel.scrollState?.let { state ->
                                 binding.recyclerView.layoutManager?.onRestoreInstanceState(state)
-                                ScrollStateStore.notesListState = null
+                                stateViewModel.scrollState = null
                             }
                         }
                     }
@@ -71,16 +89,11 @@ class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
         })
     }
 
-    override fun onResume() {
-        super.onResume()
-        hasResumed = true
-    }
-
-    override fun onDestroyView() {
+    override fun onStop() {
+        super.onStop()
         if (hasResumed) {
-            ScrollStateStore.notesListState = binding.recyclerView.layoutManager?.onSaveInstanceState()
+            stateViewModel.scrollState = binding.recyclerView.layoutManager?.onSaveInstanceState()
         }
-        super.onDestroyView()
     }
 
     private fun navigateToCreate() {

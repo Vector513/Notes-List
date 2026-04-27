@@ -2,11 +2,14 @@ package com.example.noteslist.domain
 
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 
-object NoteRepositoryImpl : NoteRepository {
+@Singleton
+class NoteRepositoryImpl @Inject constructor() : NoteRepository {
 
     private val msk = ZoneOffset.ofHours(3)
 
