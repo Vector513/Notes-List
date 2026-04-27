@@ -16,12 +16,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
+import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
-import com.example.noteslist.presentation.MainActivity
+import com.example.noteslist.NotesApp
 import com.example.noteslist.presentation.NoteEditorEvent
 import com.example.noteslist.presentation.SharedNotesViewModel
 import javax.inject.Inject
@@ -32,7 +33,7 @@ class NoteEditorFragment : Fragment() {
     @Inject
     lateinit var viewModelFactory: ViewModelProvider.Factory
 
-    private val viewModel: NoteEditorViewModel by activityViewModels { viewModelFactory }
+    private val viewModel: NoteEditorViewModel by viewModels { viewModelFactory }
     private val sharedNotesViewModel: SharedNotesViewModel by activityViewModels { viewModelFactory }
 
     private val isDualPane: Boolean
@@ -45,10 +46,7 @@ class NoteEditorFragment : Fragment() {
     }
 
     override fun onAttach(context: Context) {
-        (requireActivity() as MainActivity).activityComponent
-            .noteEditorComponent()
-            .create()
-            .inject(this)
+        NotesApp.appComponent.noteEditorComponent().create().inject(this)
         super.onAttach(context)
     }
 

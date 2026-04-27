@@ -6,8 +6,10 @@ import com.example.noteslist.di.DaggerAppComponent
 
 class NotesApp : Application() {
 
-    lateinit var appComponent: AppComponent
-        private set
+    companion object {
+        lateinit var appComponent: AppComponent
+            private set
+    }
 
     override fun onCreate() {
         super.onCreate()

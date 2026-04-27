@@ -6,10 +6,11 @@ import dagger.Component
 import javax.inject.Singleton
 
 @Singleton
-@Component(modules = [AppModule::class])
+@Component(modules = [AppModule::class, ViewModelInitializerModule::class])
 interface AppComponent {
 
-    fun activityComponent(): ActivityComponent.Factory
+    fun notesListComponent(): NotesListComponent.Factory
+    fun noteEditorComponent(): NoteEditorComponent.Factory
 
     @Component.Factory
     interface Factory {

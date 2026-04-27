@@ -1,6 +1,5 @@
 package com.example.noteslist.presentation.list
 
-import android.os.Parcelable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.noteslist.domain.Note
@@ -20,8 +19,6 @@ class NotesListViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val _expandedDates = MutableStateFlow<Set<LocalDate>>(emptySet())
-
-    var listScrollState: Parcelable? = null
 
     val notes: StateFlow<List<NoteListItem>> = combine(
         repository.getNotes(),

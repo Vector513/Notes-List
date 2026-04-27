@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.view.View
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
+import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
@@ -15,8 +16,8 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.noteslist.R
 import com.example.noteslist.databinding.FragmentNotesListBinding
+import com.example.noteslist.NotesApp
 import com.example.noteslist.domain.Note
-import com.example.noteslist.presentation.MainActivity
 import com.example.noteslist.presentation.SharedNotesViewModel
 import dev.androidbroadcast.vbpd.viewBinding
 import javax.inject.Inject
@@ -27,8 +28,9 @@ class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
     @Inject
     lateinit var viewModelFactory: ViewModelProvider.Factory
 
-    private val viewModel: NotesListViewModel by activityViewModels { viewModelFactory }
+    private val viewModel: NotesListViewModel by viewModels { viewModelFactory }
     private val sharedNotesViewModel: SharedNotesViewModel by activityViewModels { viewModelFactory }
+    private val stateViewModel: NotesListStateViewModel by activityViewModels { viewModelFactory }
     private val binding by viewBinding(FragmentNotesListBinding::bind)
     private lateinit var adapter: NotesAdapter
 
@@ -38,10 +40,7 @@ class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
     private var hasResumed = false
 
     override fun onAttach(context: Context) {
-        (requireActivity() as MainActivity).activityComponent
-            .notesListComponent()
-            .create()
-            .inject(this)
+        NotesApp.appComponent.notesListComponent().create().inject(this)
         super.onAttach(context)
     }
 
@@ -65,16 +64,14 @@ class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
         binding.recyclerView.addItemDecoration(NoteListItemDecoration(requireContext()))
         binding.recyclerView.adapter = adapter
 
-        val restoreFromViewModel = savedInstanceState == null
-
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.notes.collect { items ->
                     adapter.submitList(items) {
-                        if (restoreFromViewModel && items.isNotEmpty()) {
-                            viewModel.listScrollState?.let { state ->
+                        if (items.isNotEmpty()) {
+                            stateViewModel.scrollState?.let { state ->
                                 binding.recyclerView.layoutManager?.onRestoreInstanceState(state)
-                                viewModel.listScrollState = null
+                                stateViewModel.scrollState = null
                             }
                         }
                     }
@@ -92,11 +89,11 @@ class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
         })
     }
 
-    override fun onDestroyView() {
+    override fun onStop() {
+        super.onStop()
         if (hasResumed) {
-            viewModel.listScrollState = binding.recyclerView.layoutManager?.onSaveInstanceState()
+            stateViewModel.scrollState = binding.recyclerView.layoutManager?.onSaveInstanceState()
         }
-        super.onDestroyView()
     }
 
     private fun navigateToCreate() {

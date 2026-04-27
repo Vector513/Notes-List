@@ -1,9 +1,11 @@
 package com.example.noteslist.di
 
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.ViewModelInitializer
 import com.example.noteslist.presentation.SharedNotesViewModel
 import com.example.noteslist.presentation.editor.NoteEditorViewModel
+import com.example.noteslist.presentation.list.NotesListStateViewModel
 import com.example.noteslist.presentation.list.NotesListViewModel
 import dagger.Module
 import dagger.Provides
@@ -28,11 +30,18 @@ object ViewModelInitializerModule {
         ViewModelInitializer(NoteEditorViewModel::class) { provider.get() }
 
     @Provides
-        @IntoSet
+    @IntoSet
     fun provideSharedNotesViewModelInitializer(
         provider: Provider<SharedNotesViewModel>
     ): ViewModelInitializer<*> =
         ViewModelInitializer(SharedNotesViewModel::class) { provider.get() }
+
+    @Provides
+    @IntoSet
+    fun provideNotesListStateViewModelInitializer(): ViewModelInitializer<*> =
+        ViewModelInitializer(NotesListStateViewModel::class) {
+            NotesListStateViewModel(savedStateHandle = createSavedStateHandle())
+        }
 
     @Provides
     fun provideViewModelFactory(
