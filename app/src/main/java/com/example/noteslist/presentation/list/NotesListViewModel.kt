@@ -7,6 +7,9 @@ import com.example.noteslist.domain.NoteRepository
 import java.time.LocalDate
 import java.time.ZoneId
 import javax.inject.Inject
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -32,7 +35,11 @@ class NotesListViewModel @Inject constructor(
     )
 
     fun toggleIsRead(noteId: Long) {
-        repository.toggleIsRead(noteId)
+        viewModelScope.launch {
+            withContext(NonCancellable) {
+                repository.toggleIsRead(noteId)
+            }
+        }
     }
 
     fun setStackExpanded(date: LocalDate, expanded: Boolean) {

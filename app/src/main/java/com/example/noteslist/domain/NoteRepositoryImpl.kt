@@ -4,9 +4,11 @@ import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.withContext
 
 @Singleton
 class NoteRepositoryImpl @Inject constructor() : NoteRepository {
@@ -17,38 +19,41 @@ class NoteRepositoryImpl @Inject constructor() : NoteRepository {
 
     override fun getNotes(): Flow<List<Note>> = _notes
 
-    override fun addNote(title: String, text: String, isImportant: Boolean) {
-        _notes.update { current ->
-            current + Note(
-                title = title,
-                text = text,
-                isRead = false,
-                createdTime = OffsetDateTime.now(msk),
-                isImportant = isImportant
-            )
-        }
-    }
-
-    override fun updateNote(id: Long, title: String, text: String, isImportant: Boolean, isRead: Boolean) {
-        _notes.update { current ->
-            current.map { note ->
-                if (note.id == id) note.copy(
+    override suspend fun addNote(title: String, text: String, isImportant: Boolean) =
+        withContext(Dispatchers.IO) {
+            _notes.update { current ->
+                current + Note(
                     title = title,
                     text = text,
-                    isImportant = isImportant,
-                    isRead = isRead
-                ) else note
+                    isRead = false,
+                    createdTime = OffsetDateTime.now(msk),
+                    isImportant = isImportant
+                )
             }
         }
-    }
 
-    override fun toggleIsRead(noteId: Long) {
-        _notes.update { current ->
-            current.map { note ->
-                if (note.id == noteId) note.copy(isRead = !note.isRead) else note
+    override suspend fun updateNote(id: Long, title: String, text: String, isImportant: Boolean, isRead: Boolean) =
+        withContext(Dispatchers.IO) {
+            _notes.update { current ->
+                current.map { note ->
+                    if (note.id == id) note.copy(
+                        title = title,
+                        text = text,
+                        isImportant = isImportant,
+                        isRead = isRead
+                    ) else note
+                }
             }
         }
-    }
+
+    override suspend fun toggleIsRead(noteId: Long) =
+        withContext(Dispatchers.IO) {
+            _notes.update { current ->
+                current.map { note ->
+                    if (note.id == noteId) note.copy(isRead = !note.isRead) else note
+                }
+            }
+        }
 
     private fun getInitialNotes(): List<Note> {
         val today = OffsetDateTime.now(msk)
