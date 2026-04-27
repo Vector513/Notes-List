@@ -5,12 +5,10 @@ import androidx.lifecycle.viewModelScope
 import com.example.noteslist.domain.Note
 import com.example.noteslist.domain.NoteRepository
 import javax.inject.Inject
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -105,12 +103,10 @@ class NoteEditorViewModel @Inject constructor(
         val s = _state.value
         val id = noteId
         viewModelScope.launch {
-            withContext(NonCancellable) {
-                if (id != null) {
-                    repository.updateNote(id, s.title, s.text, s.isImportant, s.isRead)
-                } else {
-                    repository.addNote(s.title, s.text, s.isImportant)
-                }
+            if (id != null) {
+                repository.updateNote(id, s.title, s.text, s.isImportant, s.isRead)
+            } else {
+                repository.addNote(s.title, s.text, s.isImportant)
             }
         }
     }
