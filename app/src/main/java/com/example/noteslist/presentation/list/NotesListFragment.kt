@@ -58,6 +58,9 @@ class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { v, insets ->
             v.updatePadding(top = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top)
+            if (!insets.isVisible(WindowInsetsCompat.Type.ime())) {
+                binding.searchEditText.clearFocus()
+            }
             insets
         }
 
