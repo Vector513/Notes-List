@@ -1,61 +1,68 @@
 package com.example.noteslist.domain
 
+import com.example.noteslist.data.db.NoteDao
+import com.example.noteslist.data.db.toDomain
+import com.example.noteslist.data.db.toEntity
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Singleton
-class NoteRepositoryImpl @Inject constructor() : NoteRepository {
+class NoteRepositoryImpl @Inject constructor(
+    private val dao: NoteDao
+) : NoteRepository {
 
     private val msk = ZoneOffset.ofHours(3)
+    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
-    private val _notes = MutableStateFlow(getInitialNotes())
+    init {
+        scope.launch {
+            if (dao.count() == 0) {
+                dao.insertAll(getDemoNotes().map { it.toEntity() })
+            }
+        }
+    }
 
-    override fun getNotes(): Flow<List<Note>> = _notes
+    override fun getNotes(): Flow<List<Note>> =
+        dao.getAllNotes().map { entities -> entities.map { it.toDomain() } }
 
     override suspend fun addNote(title: String, text: String, isImportant: Boolean) =
         withContext(Dispatchers.IO) {
-            _notes.update { current ->
-                current + Note(
+            dao.insert(
+                Note(
                     title = title,
                     text = text,
                     isRead = false,
                     createdTime = OffsetDateTime.now(msk),
                     isImportant = isImportant
-                )
-            }
+                ).toEntity()
+            )
         }
 
-    override suspend fun updateNote(id: Long, title: String, text: String, isImportant: Boolean, isRead: Boolean) =
-        withContext(Dispatchers.IO) {
-            _notes.update { current ->
-                current.map { note ->
-                    if (note.id == id) note.copy(
-                        title = title,
-                        text = text,
-                        isImportant = isImportant,
-                        isRead = isRead
-                    ) else note
-                }
-            }
-        }
+    override suspend fun updateNote(
+        id: Long,
+        title: String,
+        text: String,
+        isImportant: Boolean,
+        isRead: Boolean
+    ) = withContext(Dispatchers.IO) {
+        dao.updateNote(id, title, text, isImportant, isRead)
+    }
 
     override suspend fun toggleIsRead(noteId: Long) =
         withContext(Dispatchers.IO) {
-            _notes.update { current ->
-                current.map { note ->
-                    if (note.id == noteId) note.copy(isRead = !note.isRead) else note
-                }
-            }
+            dao.toggleIsRead(noteId)
         }
 
-    private fun getInitialNotes(): List<Note> {
+    private fun getDemoNotes(): List<Note> {
         val today = OffsetDateTime.now(msk)
         val yesterday = today.minusDays(1)
         return listOf(
