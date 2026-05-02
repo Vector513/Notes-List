@@ -24,4 +24,8 @@
     <string name="dialog_exit_message">Вы уверены, что хотите выйти?</string>
     <string name="dialog_exit_positive">Выйти</string>
     <string name="dialog_exit_negative">Отмена</string>
+    <string name="settings">Настройки</string>
+    <string name="settings_title">Настройки стопок</string>
+    <string name="settings_stack_spacing">Расстояние между карточками: %d dp</string>
+    <string name="settings_stack_max_visible">Максимум видимых карточек: %d</string>
 </resources>

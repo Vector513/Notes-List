@@ -7,6 +7,7 @@ import com.example.noteslist.presentation.SharedNotesViewModel
 import com.example.noteslist.presentation.editor.NoteEditorViewModel
 import com.example.noteslist.presentation.list.NotesListStateViewModel
 import com.example.noteslist.presentation.list.NotesListViewModel
+import com.example.noteslist.presentation.settings.SettingsViewModel
 import dagger.Module
 import dagger.Provides
 import dagger.multibindings.IntoSet
@@ -35,6 +36,13 @@ object ViewModelInitializerModule {
         provider: Provider<SharedNotesViewModel>
     ): ViewModelInitializer<*> =
         ViewModelInitializer(SharedNotesViewModel::class) { provider.get() }
+
+    @Provides
+    @IntoSet
+    fun provideSettingsViewModelInitializer(
+        provider: Provider<SettingsViewModel>
+    ): ViewModelInitializer<*> =
+        ViewModelInitializer(SettingsViewModel::class) { provider.get() }
 
     @Provides
     @IntoSet

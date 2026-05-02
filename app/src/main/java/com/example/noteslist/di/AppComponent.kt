@@ -1,6 +1,7 @@
 package com.example.noteslist.di
 
 import android.content.Context
+import androidx.lifecycle.ViewModelProvider
 import dagger.BindsInstance
 import dagger.Component
 import javax.inject.Singleton
@@ -11,6 +12,7 @@ interface AppComponent {
 
     fun notesListComponent(): NotesListComponent.Factory
     fun noteEditorComponent(): NoteEditorComponent.Factory
+    fun viewModelFactory(): ViewModelProvider.Factory
 
     @Component.Factory
     interface Factory {
