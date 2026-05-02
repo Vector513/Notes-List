@@ -27,6 +27,7 @@ import com.example.noteslist.presentation.settings.SettingsBottomSheet
 import com.example.noteslist.presentation.settings.SettingsViewModel
 import dev.androidbroadcast.vbpd.viewBinding
 import javax.inject.Inject
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
@@ -70,7 +71,7 @@ class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
         adapter = NotesAdapter(
             onNoteClick = { note -> navigateToEditor(note) },
             onNoteLongClick = { note -> viewModel.toggleIsRead(note.id) },
-            onExpandChange = { date, expanded -> viewModel.setStackExpanded(date, expanded) }
+            onExpandChange = { date, expanded -> stateViewModel.setStackExpanded(date, expanded) }
         )
 
         adapter.stateRestorationPolicy = RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY
@@ -82,7 +83,7 @@ class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
-                    viewModel.notes.collect { items ->
+                    viewModel.notes(stateViewModel.expandedDates).collect { items ->
                         adapter.submitList(items) {
                             if (items.isNotEmpty()) {
                                 stateViewModel.scrollState?.let { state ->
@@ -94,14 +95,13 @@ class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
                     }
                 }
                 launch {
-                    settingsViewModel.stackSpacing.collect { spacing ->
-                        adapter.updateStackSettings(spacing, settingsViewModel.stackMaxVisible.value)
-                    }
-                }
-                launch {
-                    settingsViewModel.stackMaxVisible.collect { maxVisible ->
-                        adapter.updateStackSettings(settingsViewModel.stackSpacing.value, maxVisible)
-                    }
+                    combine(
+                        settingsViewModel.stackSpacing,
+                        settingsViewModel.stackMaxVisible
+                    ) { spacing, maxVisible -> spacing to maxVisible }
+                        .collect { (spacing, maxVisible) ->
+                            adapter.updateStackSettings(spacing, maxVisible)
+                        }
                 }
             }
         }

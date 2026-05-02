@@ -12,6 +12,9 @@ class NoteStackDelegate(
     private val onExpandChange: (LocalDate, Boolean) -> Unit
 ) : AdapterDelegate {
 
+    var stackSpacingDp: Float = 20f
+    var stackMaxVisible: Int = 3
+
     override fun isForViewType(items: List<NoteListItem>, position: Int) =
         items[position] is NoteListItem.NoteStack
 
@@ -30,7 +33,7 @@ class NoteStackDelegate(
         items: List<NoteListItem>,
         position: Int
     ) {
-        (holder as ViewHolder).bind(items[position] as NoteListItem.NoteStack)
+        (holder as ViewHolder).bind(items[position] as NoteListItem.NoteStack, stackSpacingDp, stackMaxVisible)
     }
 
     override fun onBindViewHolder(
@@ -44,6 +47,7 @@ class NoteStackDelegate(
             when (payload) {
                 is NoteListPayload.NotesContentChanged -> viewHolder.updateNotes(payload.notes)
                 is NoteListPayload.ExpandedChanged -> viewHolder.updateExpanded(payload.isExpanded)
+                is NoteListPayload.StackSettingsChanged -> viewHolder.updateStackSettings(payload.spacingDp, payload.maxVisible)
                 else -> Unit
             }
         }
@@ -65,8 +69,9 @@ class NoteStackDelegate(
             }
         }
 
-        fun bind(item: NoteListItem.NoteStack) {
+        fun bind(item: NoteListItem.NoteStack, spacingDp: Float, maxVisible: Int) {
             currentDate = item.date
+            stackView.updateStackConfig(spacingDp, maxVisible)
             stackView.restoreExpanded(item.isExpanded)
             stackView.setNotes(item.notes, onNoteClick, onNoteLongClick)
         }
@@ -77,6 +82,10 @@ class NoteStackDelegate(
 
         fun updateExpanded(isExpanded: Boolean) {
             stackView.restoreExpanded(isExpanded)
+        }
+
+        fun updateStackSettings(spacingDp: Float, maxVisible: Int) {
+            stackView.updateStackConfig(spacingDp, maxVisible)
         }
     }
 }

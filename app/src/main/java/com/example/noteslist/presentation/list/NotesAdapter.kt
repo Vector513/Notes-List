@@ -13,14 +13,25 @@ class NotesAdapter(
     onExpandChange: (LocalDate, Boolean) -> Unit
 ) : ListAdapter<NoteListItem, RecyclerView.ViewHolder>(DiffCallback) {
 
+    private val noteStackDelegate = NoteStackDelegate(onNoteClick, onNoteLongClick, onExpandChange)
+
     private val delegates: List<AdapterDelegate> = listOf(
         ImportantNoteDelegate(onNoteClick, onNoteLongClick),
-        NoteStackDelegate(onNoteClick, onNoteLongClick, onExpandChange),
+        noteStackDelegate,
         DateSeparatorDelegate()
     )
 
     private val viewTypes: Map<Int, AdapterDelegate> =
         delegates.associateBy { it.javaClass.name.hashCode() }
+
+    fun updateStackSettings(spacingDp: Float, maxVisible: Int) {
+        noteStackDelegate.stackSpacingDp = spacingDp
+        noteStackDelegate.stackMaxVisible = maxVisible
+        val payload = NoteListPayload.StackSettingsChanged(spacingDp, maxVisible)
+        currentList.forEachIndexed { index, item ->
+            if (item is NoteListItem.NoteStack) notifyItemChanged(index, payload)
+        }
+    }
 
     override fun getItemViewType(position: Int): Int =
         delegates.first { it.isForViewType(currentList, position) }.javaClass.name.hashCode()
