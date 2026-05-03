@@ -10,12 +10,16 @@ import com.example.noteslist.domain.SettingsRepository
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -39,7 +43,7 @@ class NotesListViewModel(
         set(value) { savedStateHandle[KEY_SCROLL] = value }
 
     @OptIn(FlowPreview::class)
-    val notes: StateFlow<List<NoteListItem>> = combine(
+    private val itemsFlow: Flow<List<NoteListItem>> = combine(
         repository.getNotes(),
         _expandedDates,
         _searchQuery.debounce(SEARCH_DEBOUNCE_MS).distinctUntilChanged(),
@@ -49,10 +53,34 @@ class NotesListViewModel(
         val filteredNotes = if (query.isBlank()) notes
         else notes.filter { it.title.contains(query, ignoreCase = true) }
         buildNoteListItems(filteredNotes, expanded, spacing, maxVisible)
+    }
+
+    val uiState: StateFlow<NotesListUiState> = flow {
+        val isFirstLaunch = settingsRepository.isFirstLaunch.first()
+        if (!isFirstLaunch) {
+            itemsFlow.collect { emit(NotesListUiState.Content(it)) }
+            return@flow
+        }
+
+        emit(NotesListUiState.Loading)
+        val startTime = System.currentTimeMillis()
+        var seeded = false
+        itemsFlow.collect { items ->
+            if (!seeded) {
+                if (items.isEmpty()) return@collect
+                seeded = true
+                val elapsed = System.currentTimeMillis() - startTime
+                if (elapsed < SHIMMER_MIN_DURATION_MS) {
+                    delay(SHIMMER_MIN_DURATION_MS - elapsed)
+                }
+                settingsRepository.setFirstLaunchCompleted()
+            }
+            emit(NotesListUiState.Content(items))
+        }
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = emptyList()
+        initialValue = NotesListUiState.Loading
     )
 
     fun toggleIsRead(noteId: Long) {
@@ -111,5 +139,6 @@ class NotesListViewModel(
         const val KEY_SCROLL = "scroll"
         const val KEY_EXPANDED = "expanded_dates"
         const val SEARCH_DEBOUNCE_MS = 300L
+        const val SHIMMER_MIN_DURATION_MS = 500L
     }
 }

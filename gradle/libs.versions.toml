@@ -9,12 +9,13 @@ constraintlayout = "2.2.1"
 recyclerview = "1.4.0"
 navigation = "2.9.8"
 lifecycle = "2.10.0"
-composeBom = "2026.04.01"
+composeBom = "2026.05.00"
 vbpd = "2.0.4"
 ksp = "2.3.6"
 dagger = "2.59.2"
 room = "2.8.4"
 datastore = "1.2.1"
+shimmer = "0.5.0"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -38,6 +39,7 @@ dagger-compiler = { group = "com.google.dagger", name = "dagger-compiler", versi
 room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }
 room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }
 datastore-preferences = { group = "androidx.datastore", name = "datastore-preferences", version.ref = "datastore" }
+shimmer = { group = "com.facebook.shimmer", name = "shimmer", version.ref = "shimmer" }
 
 
 [plugins]

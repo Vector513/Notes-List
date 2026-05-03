@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.view.View
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
 import androidx.core.widget.doOnTextChanged
 import androidx.fragment.app.Fragment
@@ -26,6 +27,7 @@ import com.example.noteslist.presentation.SharedNotesViewModel
 import com.example.noteslist.presentation.settings.SettingsBottomSheet
 import dev.androidbroadcast.vbpd.viewBinding
 import javax.inject.Inject
+
 import kotlinx.coroutines.launch
 
 class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
@@ -71,16 +73,23 @@ class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.notes.collect { items ->
-                    adapter.submitList(items) {
-                        if (items.isNotEmpty()) {
-                            viewModel.scrollState?.let { state ->
-                                binding.recyclerView.layoutManager?.onRestoreInstanceState(state)
-                                viewModel.scrollState = null
+                viewModel.uiState
+                    .collect { state ->
+                        when (state) {
+                            NotesListUiState.Loading -> showShimmer()
+                            is NotesListUiState.Content -> {
+                                hideShimmer()
+                                adapter.submitList(state.items) {
+                                    if (state.items.isNotEmpty()) {
+                                        viewModel.scrollState?.let { saved ->
+                                            binding.recyclerView.layoutManager?.onRestoreInstanceState(saved)
+                                            viewModel.scrollState = null
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
-                }
             }
         }
 
@@ -105,6 +114,20 @@ class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
     override fun onStop() {
         super.onStop()
         viewModel.scrollState = binding.recyclerView.layoutManager?.onSaveInstanceState()
+    }
+
+    private fun showShimmer() {
+        binding.shimmerLayout.visibility = View.VISIBLE
+        binding.shimmerLayout.startShimmer()
+        binding.recyclerView.visibility = View.GONE
+    }
+
+    private fun hideShimmer() {
+        if (binding.shimmerLayout.isVisible) {
+            binding.shimmerLayout.stopShimmer()
+            binding.shimmerLayout.visibility = View.GONE
+        }
+        binding.recyclerView.visibility = View.VISIBLE
     }
 
     private fun navigateToCreate() {
