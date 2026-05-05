@@ -8,7 +8,6 @@ import java.time.LocalDate
 import java.time.ZoneId
 import javax.inject.Inject
 import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -16,20 +15,18 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 class NotesListViewModel @Inject constructor(
     private val repository: NoteRepository
 ) : ViewModel() {
 
-    private val _expandedDates = MutableStateFlow<Set<LocalDate>>(emptySet())
     private val _searchQuery = MutableStateFlow("")
 
-
     @OptIn(FlowPreview::class)
-    val notes: StateFlow<List<NoteListItem>> = combine(
+    fun notes(expandedDates: StateFlow<Set<LocalDate>>): StateFlow<List<NoteListItem>> = combine(
         repository.getNotes(),
-        _expandedDates,
+        expandedDates,
         _searchQuery.debounce(SEARCH_DEBOUNCE_MS).distinctUntilChanged()
     ) { notes, expanded, query ->
         val filteredNotes = if (query.isBlank()) notes
@@ -45,10 +42,6 @@ class NotesListViewModel @Inject constructor(
         viewModelScope.launch {
             repository.toggleIsRead(noteId)
         }
-    }
-
-    fun setStackExpanded(date: LocalDate, expanded: Boolean) {
-        _expandedDates.update { if (expanded) it + date else it - date }
     }
 
     fun updateSearchQuery(query: String) {
