@@ -30,7 +30,7 @@ class NotesListViewModel @Inject constructor(
     val notes: StateFlow<List<NoteListItem>> = combine(
         repository.getNotes(),
         _expandedDates,
-        _searchQuery.debounce(300L).distinctUntilChanged()
+        _searchQuery.debounce(SEARCH_DEBOUNCE_MS).distinctUntilChanged()
     ) { notes, expanded, query ->
         val filteredNotes = if (query.isBlank()) notes
         else notes.filter { it.title.contains(query, ignoreCase = true) }
@@ -74,5 +74,9 @@ class NotesListViewModel @Inject constructor(
                     }
                 }
         }
+    }
+
+    private companion object {
+        const val SEARCH_DEBOUNCE_MS = 300L
     }
 }
