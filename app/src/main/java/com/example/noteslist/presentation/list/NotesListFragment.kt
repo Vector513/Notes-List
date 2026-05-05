@@ -24,10 +24,8 @@ import com.example.noteslist.NotesApp
 import com.example.noteslist.domain.Note
 import com.example.noteslist.presentation.SharedNotesViewModel
 import com.example.noteslist.presentation.settings.SettingsBottomSheet
-import com.example.noteslist.presentation.settings.SettingsViewModel
 import dev.androidbroadcast.vbpd.viewBinding
 import javax.inject.Inject
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
@@ -38,7 +36,6 @@ class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
     private val viewModel: NotesListViewModel by viewModels { viewModelFactory }
     private val sharedNotesViewModel: SharedNotesViewModel by activityViewModels { viewModelFactory }
     private val stateViewModel: NotesListStateViewModel by activityViewModels { viewModelFactory }
-    private val settingsViewModel: SettingsViewModel by viewModels { viewModelFactory }
     private val binding by viewBinding(FragmentNotesListBinding::bind)
     private lateinit var adapter: NotesAdapter
 
@@ -82,26 +79,15 @@ class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                launch {
-                    viewModel.notes(stateViewModel.expandedDates).collect { items ->
-                        adapter.submitList(items) {
-                            if (items.isNotEmpty()) {
-                                stateViewModel.scrollState?.let { state ->
-                                    binding.recyclerView.layoutManager?.onRestoreInstanceState(state)
-                                    stateViewModel.scrollState = null
-                                }
+                viewModel.notes(stateViewModel.expandedDates).collect { items ->
+                    adapter.submitList(items) {
+                        if (items.isNotEmpty()) {
+                            stateViewModel.scrollState?.let { state ->
+                                binding.recyclerView.layoutManager?.onRestoreInstanceState(state)
+                                stateViewModel.scrollState = null
                             }
                         }
                     }
-                }
-                launch {
-                    combine(
-                        settingsViewModel.stackSpacing,
-                        settingsViewModel.stackMaxVisible
-                    ) { spacing, maxVisible -> spacing to maxVisible }
-                        .collect { (spacing, maxVisible) ->
-                            adapter.updateStackSettings(spacing, maxVisible)
-                        }
                 }
             }
         }
