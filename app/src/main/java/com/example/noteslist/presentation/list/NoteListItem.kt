@@ -8,7 +8,7 @@ sealed class NoteListItem {
     data class NoteStack(
         val notes: List<Note>,
         val date: LocalDate,
-        val isExpanded: Boolean = false,
+        val isExpanded: Boolean,
         val stackSpacingDp: Float,
         val stackMaxVisible: Int
     ) : NoteListItem()

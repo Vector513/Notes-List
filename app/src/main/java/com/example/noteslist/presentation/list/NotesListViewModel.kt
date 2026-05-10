@@ -1,5 +1,7 @@
 package com.example.noteslist.presentation.list
 
+import android.os.Parcelable
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.noteslist.domain.Note
@@ -7,7 +9,6 @@ import com.example.noteslist.domain.NoteRepository
 import com.example.noteslist.domain.SettingsRepository
 import java.time.LocalDate
 import java.time.ZoneId
-import javax.inject.Inject
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -16,19 +17,31 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-class NotesListViewModel @Inject constructor(
+class NotesListViewModel(
     private val repository: NoteRepository,
-    private val settingsRepository: SettingsRepository
+    private val settingsRepository: SettingsRepository,
+    private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
     private val _searchQuery = MutableStateFlow("")
+    private val _expandedDates = MutableStateFlow(
+        savedStateHandle.get<ArrayList<String>>(KEY_EXPANDED)
+            ?.map(LocalDate::parse)
+            ?.toSet()
+            ?: emptySet()
+    )
+
+    var scrollState: Parcelable?
+        get() = savedStateHandle[KEY_SCROLL]
+        set(value) { savedStateHandle[KEY_SCROLL] = value }
 
     @OptIn(FlowPreview::class)
-    fun notes(expandedDates: StateFlow<Set<LocalDate>>): StateFlow<List<NoteListItem>> = combine(
+    val notes: StateFlow<List<NoteListItem>> = combine(
         repository.getNotes(),
-        expandedDates,
+        _expandedDates,
         _searchQuery.debounce(SEARCH_DEBOUNCE_MS).distinctUntilChanged(),
         settingsRepository.stackSpacing,
         settingsRepository.stackMaxVisible
@@ -50,6 +63,14 @@ class NotesListViewModel @Inject constructor(
 
     fun updateSearchQuery(query: String) {
         _searchQuery.value = query
+    }
+
+    fun setStackExpanded(date: LocalDate, expanded: Boolean) {
+        _expandedDates.update {
+            val updated = if (expanded) it + date else it - date
+            savedStateHandle[KEY_EXPANDED] = ArrayList(updated.map(LocalDate::toString))
+            updated
+        }
     }
 
     private fun buildNoteListItems(
@@ -87,6 +108,8 @@ class NotesListViewModel @Inject constructor(
     }
 
     private companion object {
+        const val KEY_SCROLL = "scroll"
+        const val KEY_EXPANDED = "expanded_dates"
         const val SEARCH_DEBOUNCE_MS = 300L
     }
 }

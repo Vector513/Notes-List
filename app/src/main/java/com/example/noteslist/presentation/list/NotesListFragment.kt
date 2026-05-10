@@ -35,23 +35,15 @@ class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
 
     private val viewModel: NotesListViewModel by viewModels { viewModelFactory }
     private val sharedNotesViewModel: SharedNotesViewModel by activityViewModels { viewModelFactory }
-    private val stateViewModel: NotesListStateViewModel by activityViewModels { viewModelFactory }
     private val binding by viewBinding(FragmentNotesListBinding::bind)
     private lateinit var adapter: NotesAdapter
 
     private val isDualPane: Boolean
         get() = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
-    private var hasResumed = false
-
     override fun onAttach(context: Context) {
         NotesApp.appComponent.notesListComponent().create().inject(this)
         super.onAttach(context)
-    }
-
-    override fun onResume() {
-        super.onResume()
-        hasResumed = true
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -68,7 +60,7 @@ class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
         adapter = NotesAdapter(
             onNoteClick = { note -> navigateToEditor(note) },
             onNoteLongClick = { note -> viewModel.toggleIsRead(note.id) },
-            onExpandChange = { date, expanded -> stateViewModel.setStackExpanded(date, expanded) }
+            onExpandChange = { date, expanded -> viewModel.setStackExpanded(date, expanded) }
         )
 
         adapter.stateRestorationPolicy = RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY
@@ -79,12 +71,12 @@ class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.notes(stateViewModel.expandedDates).collect { items ->
+                viewModel.notes.collect { items ->
                     adapter.submitList(items) {
                         if (items.isNotEmpty()) {
-                            stateViewModel.scrollState?.let { state ->
+                            viewModel.scrollState?.let { state ->
                                 binding.recyclerView.layoutManager?.onRestoreInstanceState(state)
-                                stateViewModel.scrollState = null
+                                viewModel.scrollState = null
                             }
                         }
                     }
@@ -112,9 +104,7 @@ class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
 
     override fun onStop() {
         super.onStop()
-        if (hasResumed) {
-            stateViewModel.scrollState = binding.recyclerView.layoutManager?.onSaveInstanceState()
-        }
+        viewModel.scrollState = binding.recyclerView.layoutManager?.onSaveInstanceState()
     }
 
     private fun navigateToCreate() {
