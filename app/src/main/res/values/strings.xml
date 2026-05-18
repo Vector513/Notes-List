@@ -10,6 +10,9 @@
     <string name="editor_add_button">Добавить</string>
     <string name="editor_title_new_note">Новая заметка</string>
     <string name="editor_title_required">необходимо заполнить</string>
+    <string name="editor_title_too_long">Слишком длинный заголовок, нужно сократить</string>
+    <string name="search_hint">Поиск по заголовку</string>
+    <string name="search_clear">Очистить</string>
     <string name="editor_title_edit_note">Редактирование заметки</string>
     <string name="editor_save_button">Сохранить</string>
     <string name="editor_is_read">Прочитана</string>
@@ -21,4 +24,8 @@
     <string name="dialog_exit_message">Вы уверены, что хотите выйти?</string>
     <string name="dialog_exit_positive">Выйти</string>
     <string name="dialog_exit_negative">Отмена</string>
+    <string name="settings">Настройки</string>
+    <string name="settings_title">Настройки стопок</string>
+    <string name="settings_stack_spacing">Расстояние между карточками: %d dp</string>
+    <string name="settings_stack_max_visible">Максимум видимых карточек: %d</string>
 </resources>

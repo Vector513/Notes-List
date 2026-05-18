@@ -36,7 +36,9 @@ class NotesAdapter(
         position: Int,
         payloads: MutableList<Any>
     ) {
-        val notePayloads = payloads.filterIsInstance<NoteListPayload>()
+        val notePayloads = payloads
+            .filterIsInstance<List<*>>()
+            .flatMap { it.filterIsInstance<NoteListPayload>() }
         if (notePayloads.isEmpty()) {
             onBindViewHolder(holder, position)
         } else {
@@ -63,20 +65,27 @@ private object DiffCallback : DiffUtil.ItemCallback<NoteListItem>() {
     override fun areContentsTheSame(oldItem: NoteListItem, newItem: NoteListItem): Boolean =
         oldItem == newItem
 
-    override fun getChangePayload(oldItem: NoteListItem, newItem: NoteListItem): Any? =
+    override fun getChangePayload(oldItem: NoteListItem, newItem: NoteListItem): List<NoteListPayload>? =
         when {
             oldItem is NoteListItem.ImportantNote && newItem is NoteListItem.ImportantNote -> {
                 val onlyIsReadChanged = oldItem.note.copy(isRead = newItem.note.isRead) == newItem.note
-                if (onlyIsReadChanged) NoteListPayload.IsReadChanged(newItem.note.isRead) else null
+                if (onlyIsReadChanged) listOf(NoteListPayload.IsReadChanged(newItem.note.isRead)) else null
             }
-            oldItem is NoteListItem.NoteStack && newItem is NoteListItem.NoteStack ->
-                if (oldItem.isExpanded != newItem.isExpanded &&
-                    oldItem.notes.zip(newItem.notes).all { (o, n) -> o == n }
-                ) {
-                    NoteListPayload.ExpandedChanged(newItem.isExpanded)
-                } else {
-                    NoteListPayload.NotesContentChanged(newItem.notes)
-                }
+            oldItem is NoteListItem.NoteStack && newItem is NoteListItem.NoteStack -> {
+                buildList {
+                    if (oldItem.notes != newItem.notes) {
+                        add(NoteListPayload.NotesContentChanged(newItem.notes))
+                    }
+                    if (oldItem.isExpanded != newItem.isExpanded) {
+                        add(NoteListPayload.ExpandedChanged(newItem.isExpanded))
+                    }
+                    if (oldItem.stackSpacingDp != newItem.stackSpacingDp ||
+                        oldItem.stackMaxVisible != newItem.stackMaxVisible
+                    ) {
+                        add(NoteListPayload.StackSettingsChanged(newItem.stackSpacingDp, newItem.stackMaxVisible))
+                    }
+                }.takeIf { it.isNotEmpty() }
+            }
             else -> null
         }
 }

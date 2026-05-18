@@ -40,7 +40,7 @@ fun NoteFormCard(
     onTitleChange: (String) -> Unit,
     text: String,
     onTextChange: (String) -> Unit,
-    titleError: Boolean,
+    titleError: TitleError?,
     modifier: Modifier = Modifier
 ) {
     Card(
@@ -54,13 +54,18 @@ fun NoteFormCard(
                 onValueChange = onTitleChange,
                 label = { Text(stringResource(R.string.editor_title_hint)) },
                 singleLine = true,
-                isError = titleError,
+                isError = titleError != null,
                 modifier = Modifier.fillMaxWidth(),
                 colors = transparentFieldColors
             )
-            if (titleError) {
+            val errorText = when (titleError) {
+                TitleError.Required -> stringResource(R.string.editor_title_required)
+                TitleError.TooLong -> stringResource(R.string.editor_title_too_long)
+                null -> null
+            }
+            if (errorText != null) {
                 Text(
-                    text = stringResource(R.string.editor_title_required),
+                    text = errorText,
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.padding(start = 16.dp, bottom = 8.dp)

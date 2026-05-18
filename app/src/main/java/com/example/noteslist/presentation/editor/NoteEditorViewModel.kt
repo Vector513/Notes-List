@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.noteslist.domain.Note
 import com.example.noteslist.domain.NoteRepository
 import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -12,12 +13,17 @@ import kotlinx.coroutines.launch
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+sealed interface TitleError {
+    data object Required : TitleError
+    data object TooLong : TitleError
+}
+
 data class NoteEditorState(
     val title: String = "",
     val text: String = "",
     val isImportant: Boolean = false,
     val isRead: Boolean = false,
-    val titleError: Boolean = false,
+    val titleError: TitleError? = null,
     val formattedDate: String? = null,
     val showDiscardDialog: Boolean = false
 )
@@ -60,8 +66,12 @@ class NoteEditorViewModel @Inject constructor(
     }
 
     fun updateTitle(title: String) {
-        _state.update { it.copy(title = title, titleError = false) }
+        _state.update { it.copy(title = title, titleError = null) }
         checkIsDirty()
+        viewModelScope.launch(Dispatchers.Default) {
+            val error = if (title.length > MAX_TITLE_LENGTH) TitleError.TooLong else null
+            _state.update { it.copy(titleError = error) }
+        }
     }
 
     fun updateText(text: String) {
@@ -93,9 +103,10 @@ class NoteEditorViewModel @Inject constructor(
 
     fun validate(): Boolean {
         if (_state.value.title.isBlank()) {
-            _state.update { it.copy(titleError = true) }
+            _state.update { it.copy(titleError = TitleError.Required) }
             return false
         }
+        if (_state.value.titleError == TitleError.TooLong) return false
         return true
     }
 
@@ -128,5 +139,6 @@ class NoteEditorViewModel @Inject constructor(
 
     private companion object {
         const val DATE_FORMAT_PATTERN = "d MMMM yyyy, HH:mm"
+        const val MAX_TITLE_LENGTH = 50
     }
 }

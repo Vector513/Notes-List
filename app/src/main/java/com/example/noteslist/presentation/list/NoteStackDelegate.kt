@@ -44,6 +44,7 @@ class NoteStackDelegate(
             when (payload) {
                 is NoteListPayload.NotesContentChanged -> viewHolder.updateNotes(payload.notes)
                 is NoteListPayload.ExpandedChanged -> viewHolder.updateExpanded(payload.isExpanded)
+                is NoteListPayload.StackSettingsChanged -> viewHolder.updateStackSettings(payload.spacingDp, payload.maxVisible)
                 else -> Unit
             }
         }
@@ -67,6 +68,7 @@ class NoteStackDelegate(
 
         fun bind(item: NoteListItem.NoteStack) {
             currentDate = item.date
+            stackView.updateStackConfig(item.stackSpacingDp, item.stackMaxVisible)
             stackView.restoreExpanded(item.isExpanded)
             stackView.setNotes(item.notes, onNoteClick, onNoteLongClick)
         }
@@ -77,6 +79,10 @@ class NoteStackDelegate(
 
         fun updateExpanded(isExpanded: Boolean) {
             stackView.restoreExpanded(isExpanded)
+        }
+
+        fun updateStackSettings(spacingDp: Float, maxVisible: Int) {
+            stackView.updateStackConfig(spacingDp, maxVisible)
         }
     }
 }

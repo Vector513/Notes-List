@@ -42,6 +42,14 @@ class NoteStackView @JvmOverloads constructor(
             }
         }
 
+    fun updateStackConfig(spacingDp: Float, maxVisible: Int) {
+        stackSpacing = spacingDp.dp
+        stackMaxVisible = maxVisible
+        cancelExpandAnimation()
+        updateChildVisibility()
+        requestLayout()
+    }
+
     fun restoreExpanded(expanded: Boolean) {
         skipAnimation = true
         isExpanded = expanded

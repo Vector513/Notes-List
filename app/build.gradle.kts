@@ -65,4 +65,11 @@ dependencies {
 
     implementation(libs.dagger.core)
     ksp(libs.dagger.compiler)
+
+    implementation(libs.room.runtime)
+    ksp(libs.room.compiler)
+
+    implementation(libs.datastore.preferences)
+
+    implementation(libs.shimmer)
 }
